@@ -5,5 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <Deterministic>true</Deterministic>
+    <!-- Single source of truth for the release version (App csproj, installer, packages and extension must match; see scripts/validate-release.mjs). -->
+    <Version>0.9</Version>
   </PropertyGroup>
 </Project>

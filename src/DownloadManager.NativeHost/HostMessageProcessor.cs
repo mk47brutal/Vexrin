@@ -5,7 +5,9 @@ namespace DownloadManager.NativeHost;
 /// <summary>Validates one browser message and produces the reply bytes. Contains no I/O of its own besides forwarding.</summary>
 public sealed class HostMessageProcessor
 {
-    public const string HostVersion = "1.2.0";
+    /// <summary>Release version of this build (kept in Directory.Build.props), e.g. "0.9".</summary>
+    public static readonly string HostVersion =
+        typeof(HostMessageProcessor).Assembly.GetName().Version?.ToString(2) ?? "0.9";
     private readonly AppForwarder _forwarder;
 
     public HostMessageProcessor(AppForwarder forwarder) => _forwarder = forwarder;
@@ -30,7 +32,7 @@ public sealed class HostMessageProcessor
             return IpcResponse.Success(id, new
             {
                 pong = true,
-                host = "Fetchly.NativeHost",
+                host = "Vexrin.NativeHost",
                 hostVersion = HostVersion,
                 protocol = IpcProtocol.Version,
                 appConnected = connected,

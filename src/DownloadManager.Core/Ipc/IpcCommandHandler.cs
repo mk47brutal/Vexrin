@@ -20,14 +20,14 @@ public sealed class IpcCommandHandler
         DownloadManagerService manager,
         DownloadManagerOptions options,
         Func<string, Task>? openFolder = null,
-        string appVersion = "1.2.0",
+        string? appVersion = null,
         LicenseService? license = null,
         ILogger? logger = null)
     {
         _manager = manager;
         _options = options;
         _openFolder = openFolder;
-        _appVersion = appVersion;
+        _appVersion = appVersion ?? typeof(IpcCommandHandler).Assembly.GetName().Version?.ToString(2) ?? "0.9";
         _license = license;
         _log = logger ?? NullLogger.Instance;
     }
@@ -65,7 +65,7 @@ public sealed class IpcCommandHandler
         switch (req.Command)
         {
             case "ping":
-                return IpcResponse.Success(req.Id, new { pong = true, app = "Fetchly", appVersion = _appVersion, protocol = IpcProtocol.Version });
+                return IpcResponse.Success(req.Id, new { pong = true, app = "Vexrin", appVersion = _appVersion, protocol = IpcProtocol.Version });
 
             case "get_status":
             {
