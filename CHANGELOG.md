@@ -1,8 +1,25 @@
 # Changelog
 
-## 0.9 — Release packaging version alignment
-- Align the application and Edge extension package versions with the 0.9 release.
-- Ensure generated installer, portable and Edge extension artifacts use the release version.
+## 0.9 — Browser integration and release alignment
+**Browser extension**
+- Fixed: files whose type is only known from the browser's file name (signed or extension-less URLs) were never recognised, so downloads that should have gone to Vexrin stayed in the browser.
+- Fixed: the server's `Content-Disposition` file name now wins over the browser's local name (no more `get` or ` (1)` names); `attachment` without a file name is recognised too.
+- Browser downloads made with POST (form exports) stay with the browser instead of being replayed as GET.
+- A failed hand-off no longer retries on every download event: no repeated 20-second native-host waits or notification storms, and the decision survives a service-worker restart.
+- The browser's download is cancelled only after Vexrin has accepted the request, and is left alone if the browser already finished it.
+- Cookies, user agent and referrer are now also sent for context-menu, page-button, selection, page-scan and popup downloads, not only intercepted ones. Cookies that exceed the size limit are dropped whole instead of being cut in half.
+- The extension now waits long enough (45 s) for the native host to start Vexrin, so a slow start no longer ends up as two downloads.
+- Fixed the YouTube button in the popup stopping after one failed click; popup polling no longer overlaps.
+- Removed the unused `capture-context.js` and a stale `manifest.json.bak` from the extension package; the Edge ZIP no longer contains tests or `package.json`.
+
+**Native host and downloads**
+- Fixed: the native host looked for `Fetchly.exe`, so it could never start Vexrin when it was not running. It now starts `Vexrin.exe`.
+- Security: browser cookies are no longer forwarded to other hosts when a download redirects (the .NET handler copied the Cookie header to every redirect target). Authorization is dropped on host changes as well.
+- The installer registers the native host as the installing user (not as an elevated administrator account); `register-native-host.ps1` accepts several extension IDs and verifies what it wrote.
+
+**Release**
+- One version (0.9) for the app, native host, extension manifest, installer, portable ZIP, Edge ZIP and artifact names (`Directory.Build.props` is the single source). Stale 1.x defaults removed.
+- `scripts/validate-release.mjs` checks versions, the `com.fetchly.nativehost` name and the extension ID; it runs in the build and release workflows together with the extension tests. The release workflow checks out the tag it releases and fails if the installer cannot be built.
 
 ## 0.8 — Browser-session download reliability
 - Preserve the browser's final download URL, referrer, MIME and transient session cookies when handing downloads to Fetchly.

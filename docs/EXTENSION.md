@@ -2,7 +2,7 @@
 
 ## How it fits together
 ```
-Browser extension (MV3)  --Native Messaging (stdin/stdout)-->  Fetchly.NativeHost.exe  --named pipe (current user only)-->  Fetchly.exe
+Browser extension (MV3)  --Native Messaging (stdin/stdout)-->  Vexrin.NativeHost.exe  --named pipe (current user only)-->  Vexrin.exe
 ```
 * The extension never talks to the network or the app directly; it can only send the JSON commands listed below.
 * The host validates every message (size, version, command name, URL scheme, payload shape) and refuses
@@ -12,7 +12,7 @@ Browser extension (MV3)  --Native Messaging (stdin/stdout)-->  Fetchly.NativeHos
   (`src/DownloadManager.Extension/extension-id.txt`, pinned by the `key` in the extension manifest).
 
 ## Install
-1. For end users, run `Fetchly-Setup-<version>.exe`. It registers the native messaging host and registers the Edge extension for automatic installation from Microsoft Edge Add-ons.
+1. For end users, run `Vexrin-Setup-<version>.exe`. It registers the native messaging host and registers the Edge extension for automatic installation from Microsoft Edge Add-ons.
 2. Edge installs Fetchly automatically once the extension is published in the Edge Add-ons store; no Load unpacked step is required:
 
 | Browser | Page | Steps |
@@ -56,9 +56,12 @@ Limits: 64 KB per request, 1 MB per reply. Error codes: `invalid_json`, `bad_req
 `invalid_state`, `app_unavailable`, `internal_error`.
 
 ## Known limitations (be aware)
-* **Logged-in downloads.** Fetchly does not copy browser cookies (by design). Downloads that need your login will be
-  refused by the server. Add those sites to the excluded list so the browser handles them.
-* **POST/form downloads** are re-requested as plain GETs and may fail; exclude the site.
+* **Logged-in downloads.** The extension passes the browser's cookies for the exact download URL, the user agent and the
+  referrer to the local Vexrin app (over Native Messaging only). Cookies are kept in memory, never written to disk, and are
+  sent only to the host they belong to (not to other hosts a redirect leads to). They are gone after Vexrin restarts, so a
+  download that is resumed after a restart may need to be started again from the page. Downloads that authenticate with
+  headers (Bearer tokens) cannot be repeated: add those sites to the excluded list.
+* **POST/form downloads** stay with the browser: the extension sees the request method and does not intercept them.
 * **Media**: only direct http(s) media files are downloadable. `blob:` URLs, HLS/DASH playlists and DRM-protected
   media are detected and explained, not downloaded. Fetchly does not bypass DRM, paywalls or access controls.
 * Chrome shows a brief "download started" flash before the extension cancels its copy.
@@ -70,7 +73,7 @@ Limits: 64 KB per request, 1 MB per reply. Error codes: `invalid_json`, `bad_req
 |---|---|
 | Host missing | Registration not done or browser not restarted. Run `scripts\register-native-host.ps1`, restart the browser. |
 | "not allowed" / forbidden | Extension ID differs from the registered one. Re-run registration with `-ExtensionId`. |
-| App not running | Start Fetchly (or send a download: it auto-starts). Check `Fetchly.exe` sits next to `Fetchly.NativeHost.exe`. |
+| App not running | Start Fetchly (or send a download: it auto-starts). Check `Vexrin.exe` sits next to `Vexrin.NativeHost.exe`. |
 
 ## Videos and images (v0.2.0)
 * **Page button**: hovering a video or a larger image shows "Download with Fetchly". For `blob:` players it uses the real

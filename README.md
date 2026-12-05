@@ -47,8 +47,8 @@ Fetchly is built for the same problem space as other modern open-source download
 Fetchly does not promise a fixed "X times faster" result. Multi-connection speed depends on the server, network and file being downloaded.
 
 ## Install
-1. Run `Fetchly-Setup-<version>.exe`. The installer registers the Edge browser integration and native messaging host. It may request administrator permission so Edge can install the extension automatically.
-   (Prefer no installer? Unzip `Fetchly-<version>-portable.zip` anywhere and run `Fetchly.exe`.)
+1. Run `Vexrin-Setup-<version>.exe`. The installer registers the Edge browser integration and native messaging host. It may request administrator permission so Edge can install the extension automatically.
+   (Prefer no installer? Unzip `Vexrin-<version>-portable.zip` anywhere and run `Vexrin.exe`.)
 2. For **Edge**, the installer registers Fetchly as an external Edge extension. Once the Fetchly extension is published in Microsoft Edge Add-ons, Edge installs it automatically on startup; no **Load unpacked** step is required. Native messaging is registered at the same time.
 3. Windows may show a SmartScreen warning because the installer is not code-signed yet. Choose **More info > Run anyway**.
 4. If you skipped browser setup during installation, use the Start menu shortcut **Fetchly browser extension folder** or Fetchly's **Browser extension** setup screen.
@@ -67,7 +67,7 @@ Fetchly does not promise a fixed "X times faster" result. Multi-connection speed
 Settings, the download list, logs and the YouTube tools live in `%LocalAppData%\Fetchly`. Uninstalling keeps this folder; delete it for a clean slate.
 
 ## Edge Add-ons submission
-The Edge extension package is built with `scripts\\package-edge-extension.ps1` and attached to releases as `Fetchly-<version>-edge-extension.zip`. Store submission notes and the prepared privacy policy are in `docs/EDGE-STORE.md` and `docs/PRIVACY.md`.
+The Edge extension package is built with `scripts\\package-edge-extension.ps1` and attached to releases as `Vexrin-<version>-edge-extension.zip`. Store submission notes and the prepared privacy policy are in `docs/EDGE-STORE.md` and `docs/PRIVACY.md`.
 
 ## Build from source (Windows, .NET 10 SDK)
     setup.bat          restore, build, test, publish artifacts\Fetchly.exe and register the browser host

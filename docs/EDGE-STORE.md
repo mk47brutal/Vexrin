@@ -4,7 +4,7 @@ This document is prepared for the Fetchly Edge Add-ons submission.
 
 ## Package
 
-Use the generated Fetchly-1.2.0-edge-extension.zip package from the release artifacts. The ZIP contains the extension files directly at its root, including manifest.json.
+Use the generated Vexrin-<version>-edge-extension.zip package from the release artifacts. The ZIP contains the extension files directly at its root, including manifest.json.
 
 Before submission, verify that the package's manifest version matches the desktop release version.
 
@@ -34,6 +34,7 @@ Fetchly Integration is a companion extension whose single purpose is to hand bro
 - nativeMessaging: communicates with the locally installed Fetchly desktop application.
 - downloads: observes eligible browser downloads and, when the user enables interception, hands them to Fetchly.
 - contextMenus: provides Fetchly actions in the browser context menu.
+- cookies: reads the cookies the browser already holds for the exact download URL so Vexrin can repeat a logged-in request. They are sent only to the local Vexrin app through Native Messaging and are never stored by the extension or sent anywhere else.
 - storage: stores user-controlled extension settings locally.
 - notifications: tells the user when a download was sent, queued, or could not be handed off.
 - scripting: runs the user-requested page scan used by the Find downloadable media and selected-links actions.
