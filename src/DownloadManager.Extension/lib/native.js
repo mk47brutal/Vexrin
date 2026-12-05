@@ -1,6 +1,12 @@
 // Versioned JSON protocol over Native Messaging. See DownloadManager.Core/Ipc/IpcProtocol.cs.
 export const HOST_NAME = 'com.fetchly.nativehost';
 export const PROTOCOL_VERSION = 1;
+
+// The native host may have to start the Vexrin app first (up to 12 s waiting for its pipe, then up to 20 s for the
+// reply). The extension must outwait that, otherwise it reports a failure while the app goes on to accept the
+// download, and the browser would download the same file a second time.
+export const DEFAULT_TIMEOUT_MS = 20000;
+export const COMMAND_TIMEOUT_MS = Object.freeze({ add_download: 45000, ping: 8000 });
 export const COMMANDS = Object.freeze([
   'ping', 'get_status', 'add_download', 'pause_download', 'resume_download',
   'cancel_download', 'get_recent_downloads', 'open_downloads_folder',
@@ -16,12 +22,12 @@ export function buildRequest(command, payload = {}) {
 export function classifyNativeError(err) {
   const message = String(err?.message ?? err ?? 'Unknown error');
   if (/not found/i.test(message)) {
-    return { code: 'host_not_installed', message: 'The Fetchly native host is not installed or not registered for this browser.' };
+    return { code: 'host_not_installed', message: 'The Vexrin native host is not installed or not registered for this browser.' };
   }
   if (/forbidden/i.test(message)) {
-    return { code: 'host_not_allowed', message: 'The native host does not allow this extension ID. Re-run the registration script.' };
+    return { code: 'host_not_allowed', message: 'The native host does not allow this extension ID. Reinstall Vexrin or run scripts\\register-native-host.ps1.' };
   }
-  if (/exited|disconnected|closed/i.test(message)) {
+  if (/exited|disconnected|closed|error when communicating/i.test(message)) {
     return { code: 'host_exited', message: 'The native host exited unexpectedly.' };
   }
   return { code: 'native_error', message };
@@ -35,7 +41,8 @@ function defaultSend(request) {
  * Sends one command. Always resolves to { ok:true, data } or { ok:false, error:{code,message} }.
  * `send` is injectable for tests.
  */
-export async function sendCommand(command, payload = {}, { timeoutMs = 20000, send = defaultSend } = {}) {
+export async function sendCommand(command, payload = {}, { timeoutMs, send = defaultSend } = {}) {
+  timeoutMs ??= COMMAND_TIMEOUT_MS[command] ?? DEFAULT_TIMEOUT_MS;
   const request = buildRequest(command, payload);
   let timer;
   try {
@@ -63,11 +70,11 @@ export async function sendCommand(command, payload = {}, { timeoutMs = 20000, se
 /** Short human text for an error code, for popups and notifications. */
 export function describeError(error) {
   switch (error?.code) {
-    case 'host_not_installed': return 'Native host not installed. Run the Fetchly setup script, then restart the browser.';
-    case 'host_not_allowed': return 'This extension is not allowed by the native host. Re-run the registration script.';
-    case 'app_unavailable': return 'The Fetchly app is not running.';
-    case 'license_required': return error?.message ?? 'Your Fetchly trial has ended. Open Fetchly and activate a license.';
-    case 'timeout': return 'Fetchly did not respond in time.';
+    case 'host_not_installed': return 'Native host not installed. Reinstall Vexrin (or run register-native-host.ps1), then restart the browser.';
+    case 'host_not_allowed': return 'This extension is not allowed by the native host. Reinstall Vexrin or run scripts\\register-native-host.ps1.';
+    case 'app_unavailable': return 'The Vexrin app is not running.';
+    case 'license_required': return error?.message ?? 'Your Vexrin trial has ended. Open Vexrin and activate a license.';
+    case 'timeout': return 'Vexrin did not respond in time.';
     default: return error?.message ?? 'Something went wrong.';
   }
 }

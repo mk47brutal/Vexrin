@@ -1,6 +1,7 @@
 import { loadSettings, saveSettings } from './lib/settings.js';
 import { sendCommand, describeError } from './lib/native.js';
 import { isHttpUrl } from './lib/eligibility.js';
+import { buildBrowserContext } from './lib/context.js';
 import { getCaptures } from './lib/captures.js';
 import { fileNameFromUrl } from './lib/media-sniffer.js';
 import { YOUTUBE_FORMATS, canonicalYouTubeUrl, isYouTubeVideoUrl, normalizeYouTubeFormat } from './lib/youtube.js';
@@ -82,6 +83,7 @@ function renderRecent(downloads) {
 }
 
 let activeTab = null;
+let ytBound = false;
 
 async function renderMedia() {
   const section = $('mediaSection');
@@ -109,8 +111,8 @@ async function renderMedia() {
     b.className = 'primary';
     b.textContent = 'Download';
     b.addEventListener('click', async () => {
-      const referrer = isHttpUrl(activeTab?.url) ? { referrer: activeTab.url } : {};
-      const r = await sendCommand('add_download', { url: c.url, source: 'popup-media', ...referrer });
+      const context = await buildBrowserContext(c.url, activeTab?.url);
+      const r = await sendCommand('add_download', { url: c.url, source: 'popup-media', ...context });
       if (r.ok) { b.textContent = r.data.duplicate ? 'Queued' : 'Sent'; b.disabled = true; }
       else showMessage(describeError(r.error), true);
       refresh();
@@ -134,6 +136,8 @@ function renderYouTube(settings) {
     select.value = normalizeYouTubeFormat(settings.youtubeFormat);
   }
 
+  if (ytBound) return;
+  ytBound = true;
   $('ytGo').addEventListener('click', async () => {
     const button = $('ytGo');
     const r = await sendCommand('add_download', {
@@ -142,10 +146,17 @@ function renderYouTube(settings) {
     if (r.ok) { button.textContent = r.data.duplicate ? 'Queued' : 'Sent'; button.disabled = true; }
     else showMessage(describeError(r.error), true);
     refresh();
-  }, { once: true });
+  });
 }
 
+let refreshing = false;
 async function refresh() {
+  if (refreshing) return;
+  refreshing = true;
+  try { await refreshOnce(); } finally { refreshing = false; }
+}
+
+async function refreshOnce() {
   const ping = await sendCommand('ping', {}, { timeoutMs: 5000 });
   const hint = $('hint');
 
@@ -161,7 +172,7 @@ async function refresh() {
     connected = false;
     setPill('App not running', 'warn');
     hint.hidden = false;
-    hint.textContent = 'Start Fetchly. It also starts automatically when you send it a download.';
+    hint.textContent = 'Start Vexrin. It also starts automatically when you send it a download.';
     renderRecent([]);
     return;
   }
@@ -186,7 +197,7 @@ async function init() {
     if (!isHttpUrl(url)) { showMessage('Only http and https links are supported.', true); return; }
     const r = await sendCommand('add_download', { url, source: 'popup' });
     if (r.ok) {
-      showMessage(r.data.duplicate ? 'Already in Fetchly.' : 'Added to Fetchly.');
+      showMessage(r.data.duplicate ? 'Already in Vexrin.' : 'Added to Vexrin.');
       $('url').value = '';
     } else {
       showMessage(describeError(r.error), true);

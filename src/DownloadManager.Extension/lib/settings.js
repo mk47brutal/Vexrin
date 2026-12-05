@@ -4,10 +4,10 @@ import { DEFAULT_YOUTUBE_FORMAT, normalizeYouTubeFormat } from './youtube.js';
 
 export const DEFAULT_SETTINGS = Object.freeze({
   enabled: false,            // master switch - integration is opt-in
-  interceptDownloads: true,  // once enabled: send browser downloads to Fetchly (false = leave them to the browser)
-  fallbackToBrowser: true,   // if Fetchly is unreachable, let the browser download the file itself
+  interceptDownloads: true,  // once enabled: send browser downloads to Vexrin (false = leave them to the browser)
+  fallbackToBrowser: true,   // if Vexrin is unreachable, let the browser download the file itself
   notifyOnSend: true,
-  pageButtons: true,         // show the "Download with Fetchly" button over videos and images (when enabled)
+  pageButtons: true,         // show the "Download with Vexrin" button over videos and images (when enabled)
   sniffMedia: true,          // remember video/audio files the page loads so they can be downloaded from the popup
   minSizeMB: 0,              // ignore browser downloads smaller than this (0 = no limit)
   excludedSites: [],         // hosts that are never intercepted

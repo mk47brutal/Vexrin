@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Fetchly settings</title>
+  <title>Vexrin settings</title>
   <link rel="stylesheet" href="ui.css">
   <style>
     body { max-width: 640px; margin: 0 auto; padding: 24px; }
@@ -14,17 +14,17 @@
   </style>
 </head>
 <body>
-  <h1>Fetchly browser integration</h1>
-  <p class="muted">Nothing is sent to Fetchly until you turn integration on. Settings are stored only in this browser profile.</p>
+  <h1>Vexrin browser integration</h1>
+  <p class="muted">Nothing is sent to Vexrin until you turn integration on. Settings are stored only in this browser profile.</p>
 
   <fieldset>
     <legend>Integration</legend>
     <label class="check"><input type="checkbox" id="enabled">
-      <span>Enable Fetchly integration<small>Master switch for the toolbar popup actions, the right-click menu, and download hand-off.</small></span></label>
+      <span>Enable Vexrin integration<small>Master switch for the toolbar popup actions, the right-click menu, and download hand-off.</small></span></label>
     <label class="check"><input type="checkbox" id="interceptDownloads">
-      <span>Send browser downloads to Fetchly<small>When off, downloads stay with the browser; only the right-click menu and popup use Fetchly.</small></span></label>
+      <span>Send browser downloads to Vexrin<small>When off, downloads stay with the browser; only the right-click menu and popup use Vexrin.</small></span></label>
     <label class="check"><input type="checkbox" id="fallbackToBrowser">
-      <span>If Fetchly is unavailable, let the browser download the file<small>Recommended. Otherwise the download is dropped with a notification.</small></span></label>
+      <span>If Vexrin is unavailable, let the browser download the file<small>Recommended. Otherwise the download is dropped with a notification.</small></span></label>
     <label class="check"><input type="checkbox" id="notifyOnSend">
       <span>Show a notification when a download is sent</span></label>
   </fieldset>
@@ -41,7 +41,7 @@
     <legend>YouTube</legend>
     <label for="youtubeFormat">Quality for the video button on YouTube pages</label>
     <select id="youtubeFormat"></select>
-    <p class="muted">Right-click a YouTube page or link and choose Download with Fetchly to pick a different quality each time. Fetchly saves one video at a time, never a whole playlist. Only download videos you have the right to save.</p>
+    <p class="muted">Right-click a YouTube page or link and choose Download with Vexrin to pick a different quality each time. Vexrin saves one video at a time, never a whole playlist. Only download videos you have the right to save.</p>
   </fieldset>
 
   <fieldset>
@@ -51,7 +51,7 @@
     <p></p>
     <label for="excludedSites">Never intercept downloads from these sites (one per line)</label>
     <textarea id="excludedSites" spellcheck="false" placeholder="example.com&#10;*.bank.example"></textarea>
-    <p class="muted">Sites that need you to be logged in usually must be listed here: Fetchly does not copy your browser's cookies, so such downloads would be refused by the server.</p>
+    <p class="muted">Sites that need you to be logged in usually must be listed here: Vexrin does not copy your browser's cookies, so such downloads would be refused by the server.</p>
   </fieldset>
 
   <div class="row">

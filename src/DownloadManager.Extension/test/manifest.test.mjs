@@ -16,7 +16,7 @@ test('manifest is Manifest V3 with a module service worker', () => {
 
 test('only the permissions the feature set needs; host access is http(s) only', () => {
   assert.deepEqual([...manifest.permissions].sort(),
-    ['activeTab', 'contextMenus', 'downloads', 'nativeMessaging', 'notifications', 'scripting', 'storage', 'webNavigation', 'webRequest']);
+    ['activeTab', 'contextMenus', 'cookies', 'downloads', 'nativeMessaging', 'notifications', 'scripting', 'storage', 'webNavigation', 'webRequest']);
   assert.deepEqual(manifest.host_permissions, ['http://*/*', 'https://*/*']);
   assert.equal(manifest.content_scripts.length, 1);
   assert.deepEqual(manifest.content_scripts[0].matches, ['http://*/*', 'https://*/*']);

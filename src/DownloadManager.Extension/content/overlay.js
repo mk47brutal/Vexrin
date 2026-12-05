@@ -1,4 +1,4 @@
-// Fetchly page buttons: a small "Download" button that appears over videos and larger images while the
+// Vexrin page buttons: a small "Download" button that appears over videos and larger images while the
 // pointer is over them. Runs as a content script; talks only to the extension's own background worker.
 // It never reads page data beyond the element's own address, and never sends anything on its own.
 (() => {
@@ -31,7 +31,7 @@
       button[data-state=ok]{background:#15803d}
       button[data-state=bad]{background:#b91c1c}
     </style>
-    <button type="button" part="b">Download with Fetchly</button>`;
+    <button type="button" part="b">Download with Vexrin</button>`;
   const button = root.querySelector('button');
 
   let target = null;
@@ -84,7 +84,7 @@
     if (!target || target.el !== t.el) {
       target = t;
       button.dataset.state = '';
-      button.textContent = t.label + ' with Fetchly';
+      button.textContent = t.label + ' with Vexrin';
       mount();
     }
     place();
@@ -125,7 +125,7 @@
     button.textContent = text;
     button.dataset.state = state;
     place();
-    setTimeout(() => { if (target) { button.dataset.state = ''; button.textContent = target.label + ' with Fetchly'; place(); } }, 2500);
+    setTimeout(() => { if (target) { button.dataset.state = ''; button.textContent = target.label + ' with Vexrin'; place(); } }, 2500);
   }
 
   button.addEventListener('click', async (e) => {
@@ -140,9 +140,9 @@
         url: sourceOf(target),
         pageUrl: location.href,
       });
-      flash(reply?.message || (reply?.ok ? 'Sent to Fetchly' : 'Could not send'), reply?.ok ? 'ok' : 'bad');
+      flash(reply?.message || (reply?.ok ? 'Sent to Vexrin' : 'Could not send'), reply?.ok ? 'ok' : 'bad');
     } catch {
-      flash('Reload the page to use Fetchly', 'bad'); // extension was updated or reloaded
+      flash('Reload the page to use Vexrin', 'bad'); // extension was updated or reloaded
     }
   }, true);
 })();
