@@ -1,6 +1,6 @@
 ; Inno Setup script for Vexrin. Build with scripts\build-installer.ps1.
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "0.9"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\artifacts"
@@ -53,9 +53,11 @@ Name: "{group}\Uninstall Vexrin"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\Vexrin"; Filename: "{app}\Vexrin.exe"; Tasks: desktopicon
 
 [Run]
+; Native messaging is registered under HKCU, so it must run as the user who is installing, not as an
+; over-the-shoulder administrator account (runasoriginaluser).
 Filename: "powershell.exe"; \
-  Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\register-native-host.ps1"""; \
-  Flags: runhidden; StatusMsg: "Connecting Vexrin to Chrome, Edge and Brave..."
+  Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\register-native-host.ps1"" -HostPath ""{app}\Vexrin.NativeHost.exe"""; \
+  Flags: runhidden runasoriginaluser; StatusMsg: "Connecting Vexrin to Chrome, Edge and Brave..."
 Filename: "powershell.exe"; \
   Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\setup-browser-extension.ps1"" -ExtensionPath ""{app}\extension"""; \
   Flags: postinstall; Tasks: browserintegration; StatusMsg: "Opening browser extension setup..."

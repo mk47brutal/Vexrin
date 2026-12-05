@@ -54,7 +54,7 @@ $extSource = Join-Path $root 'src\DownloadManager.Extension'
 $extTarget = Join-Path $Output 'extension'
 if (Test-Path $extTarget) { Remove-Item $extTarget -Recurse -Force }
 New-Item -ItemType Directory -Path $extTarget | Out-Null
-Copy-Item -Path (Join-Path $extSource '*') -Destination $extTarget -Recurse -Exclude 'test', 'package.json'
+Copy-Item -Path (Join-Path $extSource '*') -Destination $extTarget -Recurse -Exclude 'test', 'package.json', '*.bak'
 
 $exe = Join-Path $Output 'Vexrin.exe'
 if (-not (Test-Path $exe)) { throw "Publish finished but $exe was not created." }

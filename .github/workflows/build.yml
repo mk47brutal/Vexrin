@@ -14,18 +14,26 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: "10.0.x"
+      - name: Release consistency (versions, host name, extension ID)
+        run: node scripts/validate-release.mjs
+      - name: Extension tests
+        shell: pwsh
+        working-directory: src/DownloadManager.Extension
+        run: |
+          node --test (Get-ChildItem test -Filter *.test.mjs | ForEach-Object { "test/$($_.Name)" })
+          if ($LASTEXITCODE -ne 0) { throw 'Extension tests failed.' }
       - name: Restore
         run: dotnet restore Fetchly.slnx
       - name: Build
         run: dotnet build Fetchly.slnx --configuration Release --no-restore
       - name: Test
         run: dotnet test tests/DownloadManager.Tests/DownloadManager.Tests.csproj --configuration Release --no-build
-      - name: Publish Fetchly
-        run: dotnet publish src/DownloadManager.App/DownloadManager.App.csproj --configuration Release --runtime win-x64 --self-contained true --output artifacts/Fetchly
+      - name: Publish Vexrin
+        run: dotnet publish src/DownloadManager.App/DownloadManager.App.csproj --configuration Release --runtime win-x64 --self-contained true --output artifacts/Vexrin
       - name: Publish Native Host
-        run: dotnet publish src/DownloadManager.NativeHost/DownloadManager.NativeHost.csproj --configuration Release --runtime win-x64 --self-contained true --output artifacts/Fetchly
+        run: dotnet publish src/DownloadManager.NativeHost/DownloadManager.NativeHost.csproj --configuration Release --runtime win-x64 --self-contained true --output artifacts/Vexrin
       - name: Upload Windows build
         uses: actions/upload-artifact@v5
         with:
-          name: Fetchly-win-x64
-          path: artifacts/Fetchly
+          name: Vexrin-win-x64
+          path: artifacts/Vexrin

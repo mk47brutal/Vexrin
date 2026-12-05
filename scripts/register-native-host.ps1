@@ -5,7 +5,7 @@
 [CmdletBinding()]
 param(
     [string]$HostPath,
-    [string]$ExtensionId,
+    [string[]]$ExtensionId,   # one or more IDs; default: every line of extension-id.txt
     [switch]$Uninstall
 )
 
@@ -22,7 +22,7 @@ if (-not $ExtensionId) {
     $idFile = Join-Path $root 'src\DownloadManager.Extension\extension-id.txt'
     if (-not (Test-Path $idFile)) { $idFile = Join-Path $root 'artifacts\extension\extension-id.txt' }
     if (-not (Test-Path $idFile)) { $idFile = Join-Path $PSScriptRoot 'extension\extension-id.txt' }
-    $ExtensionId = (Get-Content $idFile -Raw).Trim()
+    $ExtensionId = @(Get-Content $idFile | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 }
 
 $manifestDir  = Join-Path $env:LOCALAPPDATA 'Vexrin\NativeMessaging'
@@ -42,7 +42,10 @@ if ($Uninstall) {
     return
 }
 
-if ($ExtensionId -notmatch '^[a-p]{32}$') { throw "Invalid extension ID '$ExtensionId'." }
+if (-not $ExtensionId) { throw 'No extension ID found.' }
+foreach ($id in $ExtensionId) {
+    if ($id -notmatch '^[a-p]{32}$') { throw "Invalid extension ID '$id'." }
+}
 if (-not (Test-Path $HostPath)) {
     throw "Native host not found at $HostPath. Run scripts\build-exe.ps1 first (or pass -HostPath)."
 }
@@ -53,7 +56,7 @@ $manifest = [ordered]@{
     description     = 'Vexrin native messaging host'
     path            = (Resolve-Path $HostPath).Path
     type            = 'stdio'
-    allowed_origins = @("chrome-extension://$ExtensionId/")
+    allowed_origins = @($ExtensionId | ForEach-Object { "chrome-extension://$_/" })
 }
 $manifest | ConvertTo-Json | Set-Content -Path $manifestPath -Encoding UTF8
 
@@ -63,4 +66,13 @@ foreach ($name in $keys.Keys) {
     Write-Host "Registered for $name"
 }
 Write-Host "`nManifest: $manifestPath"
-Write-Host "Allowed extension: $ExtensionId"
+Write-Host "Allowed extension: $($ExtensionId -join ', ')"
+
+# Read back what the browsers will read, so a bad registration fails here instead of silently later.
+$check = Get-Content $manifestPath -Raw | ConvertFrom-Json
+if ($check.name -ne $hostName -or -not (Test-Path $check.path) -or @($check.allowed_origins).Count -ne @($ExtensionId).Count) {
+    throw "Native host manifest $manifestPath is not valid."
+}
+foreach ($name in $keys.Keys) {
+    if ((Get-ItemProperty -Path $keys[$name] -Name '(default)').'(default)' -ne $manifestPath) { throw "Registry registration for $name was not written." }
+}
