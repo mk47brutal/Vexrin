@@ -7,7 +7,9 @@ public sealed record LicensePayload(
     [property: JsonPropertyName("customer")] string Customer,
     [property: JsonPropertyName("issuedAt")] DateTimeOffset IssuedAt,
     [property: JsonPropertyName("expiresAt")] DateTimeOffset? ExpiresAt,
-    [property: JsonPropertyName("keyId")] string KeyId);
+    [property: JsonPropertyName("keyId")] string KeyId,
+    // Optional: when present the key only works on the computer with this ID (see LicenseService.MachineId).
+    [property: JsonPropertyName("machineId")] string? MachineId = null);
 
 public sealed record LicenseState(
     bool IsLicensed,
@@ -21,11 +23,30 @@ public sealed record LicenseState(
     public int TrialStreak { get; init; }
     public int TrialBonusDays { get; init; }
     public int NextTrialRewardDays { get; init; }
-    public static LicenseState Trial(DateTimeOffset endsAt) =>
-        new(false, true, true, endsAt, null, "", $"Trial · {Math.Max(0, (endsAt - DateTimeOffset.UtcNow).Days)} days remaining");
 
-    public static LicenseState Licensed(string customer, DateTimeOffset? expiresAt) =>
-        new(true, false, true, null, expiresAt, customer, expiresAt is null ? "Licensed" : $"Licensed · expires {expiresAt:yyyy-MM-dd}");
+    /// <summary>Whole days left in the trial or on a time-limited license; null for perpetual licenses and locked states.</summary>
+    public int? DaysRemaining { get; init; }
+
+    /// <summary>Why a saved license key is not being used (expired, wrong computer, revoked...). Empty when there is nothing to say.</summary>
+    public string Notice { get; init; } = "";
+
+    private static int WholeDaysLeft(DateTimeOffset end, DateTimeOffset now) => Math.Max(0, (int)Math.Ceiling((end - now).TotalDays));
+
+    public static LicenseState Trial(DateTimeOffset endsAt, DateTimeOffset? now = null)
+    {
+        var days = WholeDaysLeft(endsAt, now ?? DateTimeOffset.UtcNow);
+        return new(false, true, true, endsAt, null, "", $"Trial · {days} {(days == 1 ? "day" : "days")} remaining") { DaysRemaining = days };
+    }
+
+    public static LicenseState Licensed(string customer, DateTimeOffset? expiresAt, DateTimeOffset? now = null)
+    {
+        if (expiresAt is null) return new(true, false, true, null, null, customer, "Licensed");
+        var days = WholeDaysLeft(expiresAt.Value, now ?? DateTimeOffset.UtcNow);
+        var message = days <= 14
+            ? $"Licensed · expires {expiresAt:yyyy-MM-dd} ({days} {(days == 1 ? "day" : "days")} left)"
+            : $"Licensed · expires {expiresAt:yyyy-MM-dd}";
+        return new(true, false, true, null, expiresAt, customer, message) { DaysRemaining = days };
+    }
 
     public static LicenseState Locked(string message) =>
         new(false, false, false, null, null, "", message);

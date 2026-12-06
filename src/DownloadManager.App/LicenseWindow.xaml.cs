@@ -19,6 +19,10 @@ public partial class LicenseWindow : Window
             : state.IsTrial
                 ? $"{state.Message}. Enter a license key below to activate Fetchly permanently or for the licensed period."
                 : state.Message;
+
+        // Why a saved key is not in use (expired, other computer, revoked), and the ID a vendor needs for a machine-bound key.
+        if (!state.IsLicensed && state.Notice.Length > 0 && state.IsTrial) StateText.Text += "\n" + state.Notice;
+        StateText.Text += "\nComputer ID: " + App.License.MachineId;
     }
 
     private void Activate_Click(object sender, RoutedEventArgs e)

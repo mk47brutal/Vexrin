@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 
 const string prefix = "FCL1";
 const string privateKeyDefault = "fetchly-license-private.pem";
@@ -11,8 +12,11 @@ if (args.Length == 0 || map.ContainsKey("help"))
 {
     Console.WriteLine("Fetchly license issuer");
     Console.WriteLine("  --init-keys [--private-key FILE] [--public-key FILE]");
-    Console.WriteLine("  --customer NAME --days DAYS [--key-id ID] [--private-key FILE]");
+    Console.WriteLine("  --customer NAME --days DAYS [--machine-id ID] [--product NAME] [--key-id ID] [--private-key FILE]");
+    Console.WriteLine("  --verify KEY [--public-key FILE]     check a key and print what it contains");
     Console.WriteLine("  DAYS=0 creates a perpetual license.");
+    Console.WriteLine("  --machine-id ID binds the key to one computer (the customer reads the ID in the app's License window).");
+    Console.WriteLine("  --product defaults to Fetchly so keys also work in builds from before the rename; the app accepts Fetchly and Vexrin.");
     return;
 }
 
@@ -28,6 +32,21 @@ if (map.ContainsKey("init-keys"))
     return;
 }
 
+if (map.ContainsKey("verify"))
+{
+    var publicPath = Get(map, "public-key", "fetchly-license-public.pem");
+    if (!File.Exists(publicPath)) throw new FileNotFoundException($"Public key not found: {publicPath}.", publicPath);
+    var parts = Regex.Replace(Get(map, "verify", ""), @"\s+", "").Split('.');
+    if (parts.Length != 3 || parts[0] != prefix) { Console.WriteLine("NOT VALID: not an FCL1 key."); Environment.Exit(1); }
+    var body = Unb64(parts[1]);
+    using var verifier = RSA.Create();
+    verifier.ImportFromPem(File.ReadAllText(publicPath));
+    var ok = verifier.VerifyData(body, Unb64(parts[2]), HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
+    Console.WriteLine(ok ? "SIGNATURE OK" : "NOT VALID: signature does not match this public key.");
+    if (ok) Console.WriteLine(Encoding.UTF8.GetString(body));
+    Environment.Exit(ok ? 0 : 1);
+}
+
 var customer = Get(map, "customer", "").Trim();
 if (customer.Length == 0) throw new ArgumentException("--customer is required.");
 if (!int.TryParse(Get(map, "days", "0"), out var days) || days < 0)
@@ -37,8 +56,9 @@ if (!File.Exists(privatePath))
 
 var issuedAt = DateTimeOffset.UtcNow;
 DateTimeOffset? expiresAt = days == 0 ? null : issuedAt.AddDays(days);
-var payload = new Payload("Fetchly", customer, issuedAt, expiresAt,
-    Get(map, "key-id", Guid.NewGuid().ToString("N")));
+var machineId = Get(map, "machine-id", "").Trim();
+var payload = new Payload(Get(map, "product", "Fetchly"), customer, issuedAt, expiresAt,
+    Get(map, "key-id", Guid.NewGuid().ToString("N")), machineId.Length == 0 ? null : machineId);
 
 var json = JsonSerializer.SerializeToUtf8Bytes(payload, new JsonSerializerOptions(JsonSerializerDefaults.Web));
 using var signer = RSA.Create();
@@ -47,6 +67,8 @@ var signature = signer.SignData(json, HashAlgorithmName.SHA256, RSASignaturePadd
 Console.WriteLine($"{prefix}.{B64(json)}.{B64(signature)}");
 
 static string B64(byte[] value) => Convert.ToBase64String(value).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+static byte[] Unb64(string text) =>
+    Convert.FromBase64String(text.Replace('-', '+').Replace('_', '/') + new string('=', (4 - text.Length % 4) % 4));
 static string Get(Dictionary<string,string?> map, string key, string fallback) =>
     map.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value) ? value! : fallback;
 
@@ -68,4 +90,5 @@ record Payload(
     [property: JsonPropertyName("customer")] string Customer,
     [property: JsonPropertyName("issuedAt")] DateTimeOffset IssuedAt,
     [property: JsonPropertyName("expiresAt")] DateTimeOffset? ExpiresAt,
-    [property: JsonPropertyName("keyId")] string KeyId);
+    [property: JsonPropertyName("keyId")] string KeyId,
+    [property: JsonPropertyName("machineId"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? MachineId = null);

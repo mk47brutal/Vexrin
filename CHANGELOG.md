@@ -17,6 +17,14 @@
 - Security: browser cookies are no longer forwarded to other hosts when a download redirects (the .NET handler copied the Cookie header to every redirect target). Authorization is dropped on host changes as well.
 - The installer registers the native host as the installing user (not as an elevated administrator account); `register-native-host.ps1` accepts several extension IDs and verifies what it wrote.
 
+**Licensing and trial**
+- Fixed: deleting `trial.dat` started a new 49-day trial. The trial record is now kept in three places (data folder, HKCU, ProgramData); the oldest start date and latest "last seen" time win, and missing copies are repaired.
+- Fixed: clock rollback was only detected after the date changed, and rolling the clock back revived expired licenses. The latest time ever seen is now stored (written at most every 2 minutes) and used for every expiry check; licensed users are never locked for clock reasons.
+- Optional machine-bound keys (`--machine-id`); the Computer ID is shown in the License window. Existing unbound keys keep working.
+- Keys: signature verified before the payload is parsed; pasted keys with line breaks, quotes or labels are accepted; legacy `Fetchly` and new `Vexrin` products accepted; revoked-key list; clear messages (expired on a date, other computer, revoked); "days left" warning in the last 14 days; license file written atomically.
+- Trial day counter no longer shows "0 days" with a day left; evaluation is thread-safe.
+- License issuer: `--machine-id`, `--product` and `--verify`. `docs/LICENSING.md` rewritten (it described a 14-day trial; the code has always used 49 days plus streak bonuses).
+
 **Release**
 - One version (0.9) for the app, native host, extension manifest, installer, portable ZIP, Edge ZIP and artifact names (`Directory.Build.props` is the single source). Stale 1.x defaults removed.
 - `scripts/validate-release.mjs` checks versions, the `com.fetchly.nativehost` name and the extension ID; it runs in the build and release workflows together with the extension tests. The release workflow checks out the tag it releases and fails if the installer cannot be built.
