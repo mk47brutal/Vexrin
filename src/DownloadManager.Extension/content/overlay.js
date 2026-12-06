@@ -18,21 +18,23 @@
   } catch { return; }
 
   // ---- UI (closed shadow root so page styles and scripts cannot touch it) ----
+  // Built with DOM calls, not innerHTML: pages that enforce Trusted Types reject string-to-HTML assignments.
   const host = document.createElement('div');
   host.style.cssText = 'all:initial;position:fixed;top:0;left:0;width:0;height:0;z-index:2147483647;';
   const root = host.attachShadow({ mode: 'closed' });
-  root.innerHTML = `
-    <style>
-      button{all:initial;position:fixed;display:none;box-sizing:border-box;cursor:pointer;
-        font:600 12px/1 "Segoe UI",system-ui,sans-serif;color:#fff;background:#2563eb;
-        padding:8px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.35);
-        white-space:nowrap;user-select:none}
-      button:hover{background:#1d4ed8}
-      button[data-state=ok]{background:#15803d}
-      button[data-state=bad]{background:#b91c1c}
-    </style>
-    <button type="button" part="b">Download with Vexrin</button>`;
-  const button = root.querySelector('button');
+  const style = document.createElement('style');
+  style.textContent = `
+    button{all:initial;position:fixed;display:none;box-sizing:border-box;cursor:pointer;
+      font:600 12px/1 "Segoe UI",system-ui,sans-serif;color:#fff;background:#2563eb;
+      padding:8px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.35);
+      white-space:nowrap;user-select:none}
+    button:hover{background:#1d4ed8}
+    button[data-state=ok]{background:#15803d}
+    button[data-state=bad]{background:#b91c1c}`;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = 'Download with Vexrin';
+  root.append(style, button);
 
   let target = null;
   let hideTimer = 0;
@@ -42,6 +44,22 @@
     const parent = document.fullscreenElement && document.fullscreenElement.tagName !== 'VIDEO'
       ? document.fullscreenElement : document.documentElement;
     try { if (host.parentNode !== parent) parent.appendChild(host); } catch { /* ignore */ }
+  }
+
+  /** Everything under the pointer, including inside open shadow roots (many custom video players live there). */
+  function elementsAt(x, y) {
+    const out = [];
+    const seen = new Set();
+    const walk = (scope) => {
+      for (const el of scope.elementsFromPoint(x, y)) {
+        if (seen.has(el)) continue;
+        seen.add(el);
+        if (el.shadowRoot) walk(el.shadowRoot);   // inner elements first: they sit on top of their host
+        out.push(el);
+      }
+    };
+    walk(document);
+    return out;
   }
 
   function describe(el) {
@@ -107,7 +125,7 @@
     if (now - lastMove < 80) return;
     lastMove = now;
 
-    for (const el of document.elementsFromPoint(e.clientX, e.clientY)) {
+    for (const el of elementsAt(e.clientX, e.clientY)) {
       if (el === host) return; // pointer is on our button
       const t = describe(el);
       if (t) { show(t); return; }

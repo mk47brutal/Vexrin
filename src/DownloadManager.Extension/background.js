@@ -1,6 +1,6 @@
 // Vexrin integration - MV3 service worker.
 // Event listeners must be registered synchronously at the top level so the worker can be woken by them.
-import { loadSettings } from './lib/settings.js';
+import { loadSettings, saveSettings } from './lib/settings.js';
 import { uniqueHttpUrls, isStreamingManifest, isHttpUrl } from './lib/eligibility.js';
 import { sendCommand, describeError } from './lib/native.js';
 import { buildBrowserContext } from './lib/context.js';
@@ -48,9 +48,28 @@ function createMenus() {
   });
 }
 
-chrome.runtime.onInstalled.addListener((details) => {
+/**
+ * The integration switch is opt-in, but an extension whose buttons never appear until the user finds a switch
+ * feels broken. If the user has never saved settings and the Vexrin app answers the native host, turn it on.
+ * A deliberate "off" stays off: settings are only written when none exist yet.
+ */
+async function enableWhenVexrinIsInstalled() {
+  try {
+    const { settings } = await chrome.storage.local.get('settings');
+    if (settings) return false;
+    const reply = await sendCommand('ping');
+    if (!reply.ok) return false;
+    await saveSettings({ enabled: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+chrome.runtime.onInstalled.addListener(async (details) => {
   createMenus();
-  if (details.reason === 'install') chrome.runtime.openOptionsPage();
+  const enabled = await enableWhenVexrinIsInstalled();
+  if (details.reason === 'install' && !enabled) chrome.runtime.openOptionsPage();
 });
 
 // ---------------------------------------------------------------------------

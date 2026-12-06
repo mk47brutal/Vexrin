@@ -9,6 +9,8 @@
 - The browser's download is cancelled only after Vexrin has accepted the request, and is left alone if the browser already finished it.
 - Cookies, user agent and referrer are now also sent for context-menu, page-button, selection, page-scan and popup downloads, not only intercepted ones. Cookies that exceed the size limit are dropped whole instead of being cut in half.
 - The extension now waits long enough (45 s) for the native host to start Vexrin, so a slow start no longer ends up as two downloads.
+- Fixed: the "Download with Vexrin" button over videos and images never appeared because the master switch was off after installing. The extension now turns integration on by itself when the Vexrin app answers (only if settings were never saved; an explicit "off" is respected).
+- Page button: videos inside open shadow-DOM players are found, the button is built without `innerHTML` (works on Trusted Types pages), and players inside `about:blank`/`srcdoc` iframes are covered.
 - Fixed the YouTube button in the popup stopping after one failed click; popup polling no longer overlaps.
 - Removed the unused `capture-context.js` and a stale `manifest.json.bak` from the extension package; the Edge ZIP no longer contains tests or `package.json`.
 
