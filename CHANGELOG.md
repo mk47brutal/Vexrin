@@ -23,7 +23,9 @@
 - Optional machine-bound keys (`--machine-id`); the Computer ID is shown in the License window. Existing unbound keys keep working.
 - Keys: signature verified before the payload is parsed; pasted keys with line breaks, quotes or labels are accepted; legacy `Fetchly` and new `Vexrin` products accepted; revoked-key list; clear messages (expired on a date, other computer, revoked); "days left" warning in the last 14 days; license file written atomically.
 - Trial day counter no longer shows "0 days" with a day left; evaluation is thread-safe.
-- License issuer: `--machine-id`, `--product` and `--verify`. `docs/LICENSING.md` rewritten (it described a 14-day trial; the code has always used 49 days plus streak bonuses).
+- Trial is now 40 days for new installations (daily check-in bonus days unchanged). Trials started before 0.9 keep their 49 days.
+- IDM-style free-updates window: keys can carry an "updates until" date (default 3 years for lifetime keys). Builds released after it ask for a renewal; the release date comes from `<ReleaseDate>` in `Directory.Build.props`.
+- License issuer: `--machine-id`, `--product`, `--updates-years` and `--verify`. `docs/LICENSING.md` rewritten (it described a 14-day trial; the code used 49 days plus streak bonuses).
 
 **Release**
 - One version (0.9) for the app, native host, extension manifest, installer, portable ZIP, Edge ZIP and artifact names (`Directory.Build.props` is the single source). Stale 1.x defaults removed.

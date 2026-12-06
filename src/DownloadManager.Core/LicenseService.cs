@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Reflection;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
@@ -15,7 +16,12 @@ namespace DownloadManager.Core;
 [SupportedOSPlatform("windows")]
 public sealed class LicenseService
 {
-    public const int TrialDays = 49;
+    /// <summary>Trial length for new installations (days, before check-in bonus days).</summary>
+    public const int TrialDays = 40;
+
+    /// <summary>Installations that started their trial before 0.9 keep the 49 days they were promised.</summary>
+    public const int LegacyTrialDays = 49;
+
     private static readonly (int Day, int Bonus)[] StreakRewards = { (3, 1), (7, 2), (14, 3), (21, 5), (30, 7), (45, 10) };
 
     // Keys issued while the product was called Fetchly stay valid.
@@ -46,15 +52,18 @@ GwIDAQAB
     private readonly IReadOnlyList<ITrialStore> _stores;
     private readonly string _publicKeyPem;
     private readonly Lazy<string> _machineId;
+    private readonly DateTimeOffset? _releaseDate;
     private bool _healed;
 
-    public LicenseService(string dataDirectory) : this(dataDirectory, null, null, null) { }
+    public LicenseService(string dataDirectory) : this(dataDirectory, null, null, null, null) { }
 
     /// <param name="stores">Where the trial record lives; the default is the data folder, HKCU and ProgramData.</param>
     /// <param name="machineId">Overrides the computer ID (tests).</param>
     /// <param name="publicKeyPem">Overrides the embedded verification key (tests).</param>
-    public LicenseService(string dataDirectory, IReadOnlyList<ITrialStore>? stores, string? machineId, string? publicKeyPem)
+    /// <param name="releaseDate">Overrides this build's release date (tests); default: the ReleaseDate in Directory.Build.props.</param>
+    public LicenseService(string dataDirectory, IReadOnlyList<ITrialStore>? stores, string? machineId, string? publicKeyPem, DateTimeOffset? releaseDate = null)
     {
+        _releaseDate = releaseDate ?? ReadReleaseDate();
         var directory = Path.GetFullPath(dataDirectory);
         Directory.CreateDirectory(directory);
         _licensePath = Path.Combine(directory, "license.key");
@@ -108,7 +117,8 @@ GwIDAQAB
             }
 
             record = Advance(record, now);
-            var ends = record.FirstSeenAt.AddDays(TrialDays + record.BonusDays);
+            var trialLength = record.TrialLength ?? LegacyTrialDays;
+            var ends = record.FirstSeenAt.AddDays(trialLength + record.BonusDays);
             if (now <= ends)
             {
                 return LicenseState.Trial(ends, now) with
@@ -121,7 +131,7 @@ GwIDAQAB
             }
 
             var prefix = notice.Length > 0 ? notice + " " : "";
-            return LicenseState.Locked($"{prefix}Your {TrialDays}-day trial has ended. Enter a license key to continue downloading.")
+            return LicenseState.Locked($"{prefix}Your {trialLength}-day trial has ended. Enter a license key to continue downloading.")
                 with { Notice = notice };
         }
     }
@@ -160,7 +170,7 @@ GwIDAQAB
 
     public LicenseState EvaluateForLicenseText(string text, DateTimeOffset now) =>
         TryParseAndVerify(text, now, out var payload, out var error) && payload is not null
-            ? LicenseState.Licensed(payload.Customer, payload.ExpiresAt, now)
+            ? LicenseState.Licensed(payload.Customer, payload.ExpiresAt, now, payload.UpdatesUntil)
             : LicenseState.Locked(error);
 
     private LicenseState? ReadInstalledLicense(DateTimeOffset now, out string? problem)
@@ -171,7 +181,7 @@ GwIDAQAB
         {
             var text = File.ReadAllText(_licensePath);
             if (TryParseAndVerify(text, now, out var payload, out var error))
-                return LicenseState.Licensed(payload!.Customer, payload.ExpiresAt, now);
+                return LicenseState.Licensed(payload!.Customer, payload.ExpiresAt, now, payload.UpdatesUntil);
             problem = error;
             return null;
         }
@@ -240,6 +250,13 @@ GwIDAQAB
                 return false;
             }
 
+            if (parsed.UpdatesUntil is { } updatesUntil && _releaseDate is { } released && released > updatesUntil)
+            {
+                error = $"This license includes free updates until {updatesUntil:yyyy-MM-dd}, but this version of Vexrin was released on {released:yyyy-MM-dd}. " +
+                        "Install an older version or renew your updates.";
+                return false;
+            }
+
             payload = parsed;
             return true;
         }
@@ -276,6 +293,15 @@ GwIDAQAB
         return compact[start..end];
     }
 
+    private static DateTimeOffset? ReadReleaseDate()
+    {
+        var text = typeof(LicenseService).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .FirstOrDefault(a => a.Key == "ReleaseDate")?.Value;
+        return DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var date)
+            ? date
+            : null;
+    }
+
     private static string NormalizeId(string id) =>
         new string(id.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
 
@@ -303,7 +329,7 @@ GwIDAQAB
 
         if (found.Count == 0)
         {
-            var fresh = new TrialRecord(Guid.NewGuid(), now, now, 1, now.ToLocalTime().Date, 0, 0);
+            var fresh = new TrialRecord(Guid.NewGuid(), now, now, 1, now.ToLocalTime().Date, 0, 0, TrialDays);
             WriteAll(fresh);
             _healed = true;
             return fresh;
@@ -316,6 +342,7 @@ GwIDAQAB
         {
             InstallId = earliest.InstallId,
             FirstSeenAt = earliest.FirstSeenAt,
+            TrialLength = earliest.TrialLength,
             BonusDays = found.Max(r => r.BonusDays),
             LastRewardMilestone = found.Max(r => r.LastRewardMilestone),
         };
@@ -394,5 +421,6 @@ GwIDAQAB
         int CurrentStreak = 0,
         DateTime? LastStreakDate = null,
         int BonusDays = 0,
-        int LastRewardMilestone = 0);
+        int LastRewardMilestone = 0,
+        int? TrialLength = null);   // null = record written before 0.9, which had a 49-day trial
 }

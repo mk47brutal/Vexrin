@@ -13,6 +13,7 @@ if (args.Length == 0 || map.ContainsKey("help"))
     Console.WriteLine("Fetchly license issuer");
     Console.WriteLine("  --init-keys [--private-key FILE] [--public-key FILE]");
     Console.WriteLine("  --customer NAME --days DAYS [--machine-id ID] [--product NAME] [--key-id ID] [--private-key FILE]");
+    Console.WriteLine("  --updates-years N  free-updates window (default 3 for lifetime keys; 0 = updates forever). Builds released later need a new key.");
     Console.WriteLine("  --verify KEY [--public-key FILE]     check a key and print what it contains");
     Console.WriteLine("  DAYS=0 creates a perpetual license.");
     Console.WriteLine("  --machine-id ID binds the key to one computer (the customer reads the ID in the app's License window).");
@@ -56,9 +57,12 @@ if (!File.Exists(privatePath))
 
 var issuedAt = DateTimeOffset.UtcNow;
 DateTimeOffset? expiresAt = days == 0 ? null : issuedAt.AddDays(days);
+if (!int.TryParse(Get(map, "updates-years", days == 0 ? "3" : "0"), out var updatesYears) || updatesYears < 0)
+    throw new ArgumentException("--updates-years must be 0 or a positive integer.");
+DateTimeOffset? updatesUntil = updatesYears == 0 ? null : issuedAt.AddYears(updatesYears);
 var machineId = Get(map, "machine-id", "").Trim();
 var payload = new Payload(Get(map, "product", "Fetchly"), customer, issuedAt, expiresAt,
-    Get(map, "key-id", Guid.NewGuid().ToString("N")), machineId.Length == 0 ? null : machineId);
+    Get(map, "key-id", Guid.NewGuid().ToString("N")), machineId.Length == 0 ? null : machineId, updatesUntil);
 
 var json = JsonSerializer.SerializeToUtf8Bytes(payload, new JsonSerializerOptions(JsonSerializerDefaults.Web));
 using var signer = RSA.Create();
@@ -91,4 +95,5 @@ record Payload(
     [property: JsonPropertyName("issuedAt")] DateTimeOffset IssuedAt,
     [property: JsonPropertyName("expiresAt")] DateTimeOffset? ExpiresAt,
     [property: JsonPropertyName("keyId")] string KeyId,
-    [property: JsonPropertyName("machineId"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? MachineId = null);
+    [property: JsonPropertyName("machineId"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? MachineId = null,
+    [property: JsonPropertyName("updatesUntil"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? UpdatesUntil = null);

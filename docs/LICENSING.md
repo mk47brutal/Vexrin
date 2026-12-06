@@ -4,7 +4,7 @@ Vexrin uses an offline license model: no account, no server, no telemetry.
 
 ## Trial
 
-A fresh installation gets a **49-day trial**. Opening the app on consecutive days earns bonus days (3 days in a row: +1, 7: +2, 14: +3, 21: +5, 30: +7, 45: +10).
+A fresh installation gets a **40-day trial** (fully functional, like IDM). Installations that started their trial before 0.9 keep the 49 days they were promised. Opening the app on consecutive days (the check-in system) earns bonus days (3 days in a row: +1, 7: +2, 14: +3, 21: +5, 30: +7, 45: +10).
 
 The trial record is a small DPAPI-protected record that is kept in three places:
 
@@ -28,6 +28,16 @@ Keys are signed with RSA-PSS/SHA-256 and look like `FCL1.<payload>.<signature>`.
 - Error messages say what is wrong: invalid signature, expired on a given date, issued for a different computer, revoked.
 - A license expiring within 14 days shows the number of days left.
 
+### License types and free updates
+
+| Type | Issue with | Behaviour |
+|---|---|---|
+| Lifetime | `--days 0` | Never expires. By default includes **3 years of free updates** (`--updates-years`). |
+| 1-year | `--days 365` | Stops working after a year. |
+| Lifetime, updates forever | `--days 0 --updates-years 0` | Works on every build. |
+
+A key with an "updates until" date works on every build **released on or before that date**. A newer build refuses it with a message that names the date, and the customer can keep using the older build or buy a renewal. The build's release date is `<ReleaseDate>` in `Directory.Build.props`; **update it on every release** (`scripts/validate-release.mjs` checks that it exists). Keys without an updates date keep working on all builds, and older Vexrin versions ignore the field.
+
 ### Machine-bound keys (optional)
 
 Every installation has a **Computer ID** (shown in the License window, for example `3F9A-12BC-77D0-A41E`). A key issued with `--machine-id` only works on that computer, so it cannot be passed around. Keys without a machine ID work on any computer, exactly as before. A rebuilt or replaced PC gets a new ID and needs a new key.
@@ -41,8 +51,8 @@ Offline apps cannot be told about a revocation at run time. Add the key's `keyId
 `tools/Fetchly.LicenseIssuer` is an offline console tool.
 
 1. `Fetchly.LicenseIssuer --init-keys` on a trusted machine. Keep `fetchly-license-private.pem` offline and backed up; embed the generated public key in `LicenseService`.
-2. 30-day key: `--customer "Customer Name" --days 30`
-3. Perpetual key: `--days 0`
+2. Trial or short key: `--customer "Customer Name" --days 30`
+3. Lifetime key with 3 years of updates: `--days 0` (add `--updates-years N` to change it, `0` for none)
 4. Machine-bound key: add `--machine-id 3F9A-12BC-77D0-A41E`
 5. Check any key: `--verify KEY` (uses `fetchly-license-public.pem`) prints the signature result and the payload.
 

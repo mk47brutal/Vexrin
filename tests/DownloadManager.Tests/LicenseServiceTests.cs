@@ -29,12 +29,12 @@ public class LicenseServiceTests : IDisposable
         try { Directory.Delete(_dir, true); } catch { }
     }
 
-    private LicenseService NewService() =>
-        new(_dir, _stores, ThisPc, _rsa.ExportSubjectPublicKeyInfoPem());
+    private LicenseService NewService(DateTimeOffset? releaseDate = null) =>
+        new(_dir, _stores, ThisPc, _rsa.ExportSubjectPublicKeyInfoPem(), releaseDate ?? T0);
 
-    private string Issue(DateTimeOffset? expires, string product = "Vexrin", string? machineId = null, DateTimeOffset? issued = null)
+    private string Issue(DateTimeOffset? expires, string product = "Vexrin", string? machineId = null, DateTimeOffset? issued = null, DateTimeOffset? updatesUntil = null)
     {
-        var payload = new LicensePayload(product, "Test Customer", issued ?? T0.AddDays(-1), expires, Guid.NewGuid().ToString("N"), machineId);
+        var payload = new LicensePayload(product, "Test Customer", issued ?? T0.AddDays(-1), expires, Guid.NewGuid().ToString("N"), machineId, updatesUntil);
         var json = JsonSerializer.SerializeToUtf8Bytes(payload, new JsonSerializerOptions(JsonSerializerDefaults.Web));
         var signature = _rsa.SignData(json, HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
         return $"FCL1.{B64(json)}.{B64(signature)}";
@@ -236,5 +236,63 @@ public class LicenseServiceTests : IDisposable
         var state = service.Evaluate(T0.AddDays(2));
         Assert.Equal(3, state.TrialStreak);
         Assert.Equal(1, state.TrialBonusDays);
+    }
+
+    // ---- 0.9: 40-day trial, grandfathered legacy trials, IDM-style updates window -----------------------
+
+    [Fact]
+    public void NewInstallations_GetFortyDays()
+    {
+        Assert.Equal(40, LicenseService.TrialDays);
+        var service = NewService();
+        Assert.Equal(40, service.Evaluate(T0).DaysRemaining);
+        Assert.False(service.Evaluate(T0.AddDays(41)).CanDownload);
+    }
+
+    [Fact]
+    public void TrialsStartedBefore09_KeepTheir49Days()
+    {
+        // A record exactly as 0.8 wrote it: no trial length field.
+        var legacy = new LegacyRecord(Guid.NewGuid(), T0.AddDays(-30), T0.AddDays(-1), 1, T0.ToLocalTime().Date.AddDays(-1), 0, 0);
+        var plain = JsonSerializer.SerializeToUtf8Bytes(legacy, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        foreach (var store in _stores) store.Data = plain;
+
+        var state = NewService().Evaluate(T0);
+        Assert.True(state.IsTrial);
+        Assert.Equal(49 - 30, state.DaysRemaining);           // 49 days from the original start, not 40
+        Assert.False(NewService().Evaluate(T0.AddDays(20)).CanDownload);
+    }
+
+    private sealed record LegacyRecord(Guid InstallId, DateTimeOffset FirstSeenAt, DateTimeOffset LastSeenAt,
+        int CurrentStreak, DateTime LastStreakDate, int BonusDays, int LastRewardMilestone);
+
+    [Fact]
+    public void KeyWithinItsUpdatesWindow_WorksAndShowsTheDate()
+    {
+        var service = NewService(releaseDate: T0);
+        Assert.True(service.TryActivate(Issue(null, updatesUntil: T0.AddYears(3)), out _));
+        var state = service.Evaluate(T0);
+        Assert.True(state.IsLicensed);
+        Assert.Contains($"free updates until {T0.AddYears(3):yyyy-MM-dd}", state.Message);
+    }
+
+    [Fact]
+    public void NewerBuildThanTheUpdatesWindow_NeedsANewKey_ButOlderBuildsStillWork()
+    {
+        var key = Issue(null, updatesUntil: T0.AddYears(3));
+
+        Assert.True(NewService(releaseDate: T0.AddYears(3).AddDays(-1)).TryActivate(key, out _));
+
+        var newer = NewService(releaseDate: T0.AddYears(3).AddDays(1));
+        Assert.False(newer.TryActivate(key, out var message));
+        Assert.Contains("free updates until", message);
+        Assert.Contains("Install an older version or renew", message);
+    }
+
+    [Fact]
+    public void KeysWithoutAnUpdatesDate_WorkOnEveryBuild()
+    {
+        var service = NewService(releaseDate: T0.AddYears(20));
+        Assert.True(service.TryActivate(Issue(null), out _));
     }
 }
