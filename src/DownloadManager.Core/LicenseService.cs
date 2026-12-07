@@ -19,7 +19,7 @@ public sealed class LicenseService
     /// <summary>Trial length for new installations (days, before check-in bonus days).</summary>
     public const int TrialDays = 40;
 
-    /// <summary>Installations that started their trial before 0.9 keep the 49 days they were promised.</summary>
+    /// <summary>Installations that started their trial before 1.5.0 keep the 49 days they were promised.</summary>
     public const int LegacyTrialDays = 49;
 
     private static readonly (int Day, int Bonus)[] StreakRewards = { (3, 1), (7, 2), (14, 3), (21, 5), (30, 7), (45, 10) };
@@ -444,5 +444,5 @@ iwIDAQAB
         DateTime? LastStreakDate = null,
         int BonusDays = 0,
         int LastRewardMilestone = 0,
-        int? TrialLength = null);   // null = record written before 0.9, which had a 49-day trial
+        int? TrialLength = null);   // null = record written before 1.5.0, which had a 49-day trial
 }

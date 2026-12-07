@@ -4,7 +4,7 @@ Vexrin uses an offline license model: no account, no server, no telemetry.
 
 ## Trial
 
-A fresh installation gets a **40-day trial** (fully functional, like IDM). Installations that started their trial before 0.9 keep the 49 days they were promised. Opening the app on consecutive days (the check-in system) earns bonus days (3 days in a row: +1, 7: +2, 14: +3, 21: +5, 30: +7, 45: +10).
+A fresh installation gets a **40-day trial** (fully functional, like IDM). Installations that started their trial before 1.5.0 keep the 49 days they were promised. Opening the app on consecutive days (the check-in system) earns bonus days (3 days in a row: +1, 7: +2, 14: +3, 21: +5, 30: +7, 45: +10).
 
 The trial record is a small DPAPI-protected record that is kept in three places:
 
@@ -56,7 +56,7 @@ Offline apps cannot be told about a revocation at run time. Add the key's `keyId
 4. Machine-bound key: add `--machine-id 3F9A-12BC-77D0-A41E`
 5. Check any key: `--verify KEY` (uses `fetchly-license-public.pem`) prints the signature result and the payload.
 
-By default the issuer writes product `Fetchly`, so keys also work on builds from before the rename; use `--product Vexrin` once all customers are on 0.9 or later.
+By default the issuer writes product `Fetchly`, so keys also work on builds from before the rename; use `--product Vexrin` once all customers are on 1.5.0 or later.
 
 Do not ship or commit the private PEM.
 

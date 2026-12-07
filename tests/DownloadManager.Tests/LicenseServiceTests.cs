@@ -238,7 +238,7 @@ public class LicenseServiceTests : IDisposable
         Assert.Equal(1, state.TrialBonusDays);
     }
 
-    // ---- 0.9: 40-day trial, grandfathered legacy trials, IDM-style updates window -----------------------
+    // ---- 1.5.0: 40-day trial, grandfathered legacy trials, IDM-style updates window -----------------------
 
     [Fact]
     public void NewInstallations_GetFortyDays()

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.9 — Browser integration and release alignment
+## 1.5.0 — Browser integration, streamed video, updates and licensing
 **Browser extension**
 - Fixed: files whose type is only known from the browser's file name (signed or extension-less URLs) were never recognised, so downloads that should have gone to Vexrin stayed in the browser.
 - Fixed: the server's `Content-Disposition` file name now wins over the browser's local name (no more `get` or ` (1)` names); `attachment` without a file name is recognised too.
@@ -25,11 +25,11 @@
 - Optional machine-bound keys (`--machine-id`); the Computer ID is shown in the License window. Existing unbound keys keep working.
 - Keys: signature verified before the payload is parsed; pasted keys with line breaks, quotes or labels are accepted; legacy `Fetchly` and new `Vexrin` products accepted; revoked-key list; clear messages (expired on a date, other computer, revoked); "days left" warning in the last 14 days; license file written atomically.
 - Trial day counter no longer shows "0 days" with a day left; evaluation is thread-safe.
-- Trial is now 40 days for new installations (daily check-in bonus days unchanged). Trials started before 0.9 keep their 49 days.
+- Trial is now 40 days for new installations (daily check-in bonus days unchanged). Trials started before 1.5.0 keep their 49 days.
 - IDM-style free-updates window: keys can carry an "updates until" date (default 3 years for lifetime keys). Builds released after it ask for a renewal; the release date comes from `<ReleaseDate>` in `Directory.Build.props`.
 - License issuer: `--machine-id`, `--product`, `--updates-years` and `--verify`. `docs/LICENSING.md` rewritten (it described a 14-day trial; the code used 49 days plus streak bonuses).
 
-**New in 0.9**
+**New in 1.5.0**
 - Streamed video like IDM: players that use HLS/DASH or a `blob:` URL are downloaded from the page with yt-dlp (most video sites), from the page button, the right-click menu, "Find downloadable media" and the popup. A whole file the page already loaded is still preferred. The page's cookies are passed in a temporary cookie file limited to that site.
 - Already downloaded: adding a link whose finished file still exists asks to download again, skip, or cancel. Browser hand-offs are still downloaded, and the notification says "downloaded before".
 - Stalled connections no longer hang a download forever: 30 s without data (60 s for the first answer) counts as a dropped connection and is retried from where it stopped.
@@ -38,7 +38,7 @@
 - Quality picker for any video page: the popup shows the qualities a video really has (now including 4K, 2K and 360p) with estimated sizes, for YouTube and for streamed video on other sites.
 - Refresh download address: when a link expires, give the download a new link (paste it, or click the link again in the browser within 10 minutes). The new link must be the same file (same size); the part already downloaded is kept.
 
-**Fixes from the 0.9 review**
+**Fixes from the review**
 - Installer registers the browser host machine-wide; uninstall removes it whichever administrator account runs it.
 - Partial files go to `%LocalAppData%\Vexrin\Temp`; "Start with Windows" uses the name the uninstaller removes.
 - Everything users see says Vexrin (tray, license window, options, extension setup, store and privacy texts, website links).
@@ -46,7 +46,8 @@
 - Every PR now builds the installer, portable zip and Edge package and runs a real native-host ping and registration test on Windows. Releases take their release date from the tagged commit.
 
 **Release**
-- One version (0.9) for the app, native host, extension manifest, installer, portable ZIP, Edge ZIP and artifact names (`Directory.Build.props` is the single source). Stale 1.x defaults removed.
+- Version 1.5.0 (was planned as 0.9): higher than the 1.3.x builds shipped in releases 0.5–0.8 and the mislabelled 1.4.0 release, so installers and the in-app updater move forward.
+- One version (1.5.0) for the app, native host, extension manifest, installer, portable ZIP, Edge ZIP and artifact names (`Directory.Build.props` is the single source). Stale 1.x defaults removed.
 - `scripts/validate-release.mjs` checks versions, the `com.fetchly.nativehost` name and the extension ID; it runs in the build and release workflows together with the extension tests. The release workflow checks out the tag it releases and fails if the installer cannot be built.
 
 ## 0.8 — Browser-session download reliability

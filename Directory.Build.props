@@ -6,7 +6,7 @@
     <LangVersion>latest</LangVersion>
     <Deterministic>true</Deterministic>
     <!-- Single source of truth for the release version (App csproj, installer, packages and extension must match; see scripts/validate-release.mjs). -->
-    <Version>0.9</Version>
+    <Version>1.5.0</Version>
     <!-- Release date (yyyy-MM-dd). Licenses with an "updates until" date only work on builds released on or before it.
          The release workflow sets it from the date of the tagged commit; this default is used for local builds. -->
     <ReleaseDate Condition="'$(ReleaseDate)' == ''">2026-12-06</ReleaseDate>
