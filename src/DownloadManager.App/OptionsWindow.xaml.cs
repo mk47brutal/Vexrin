@@ -24,6 +24,7 @@ public partial class OptionsWindow : Window
         NotifyBox.IsChecked = s.NotifyOnComplete;
         TrayBox.IsChecked = s.MinimizeToTray;
         StartupBox.IsChecked = s.StartWithWindows;
+        UpdatesBox.IsChecked = s.CheckForUpdates;
         ConcurrentBox.Text = App.Manager.GetQueue(QueueInfo.MainName).MaxConcurrent.ToString(CultureInfo.InvariantCulture);
     }
 
@@ -56,6 +57,8 @@ public partial class OptionsWindow : Window
                 NotifyOnComplete = NotifyBox.IsChecked == true,
                 MinimizeToTray = TrayBox.IsChecked == true,
                 StartWithWindows = StartupBox.IsChecked == true,
+                CheckForUpdates = UpdatesBox.IsChecked == true,
+                SkippedUpdateVersion = App.Settings.Current.SkippedUpdateVersion,
             });
             Theme.Apply(App.Settings.Current.Theme, App.Settings.Current.Accent);
             StartupRegistration.Set(App.Settings.Current.StartWithWindows);
@@ -70,6 +73,9 @@ public partial class OptionsWindow : Window
             ErrorText.Text = "Could not save: " + ex.Message;
         }
     }
+
+    private async void CheckUpdates_Click(object sender, RoutedEventArgs e) =>
+        await App.Updates.CheckAsync(userInitiated: true, owner: this);
 
     private void OpenLog_Click(object sender, RoutedEventArgs e)
     {

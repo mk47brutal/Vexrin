@@ -66,6 +66,8 @@ Filename: "powershell.exe"; \
   Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\setup-browser-extension.ps1"" -ExtensionPath ""{app}\extension"""; \
   Flags: postinstall; Tasks: browserintegration; StatusMsg: "Opening browser extension setup..."
 Filename: "{app}\Vexrin.exe"; Description: "Launch Vexrin"; Flags: nowait postinstall skipifsilent
+; In-app updates run this installer with /SILENT /RELAUNCH=1: start Vexrin again (as the user, not elevated) afterwards.
+Filename: "{app}\Vexrin.exe"; Parameters: "--minimized"; Flags: nowait runasoriginaluser; Check: ShouldRelaunch
 
 [UninstallRun]
 Filename: "powershell.exe"; \
@@ -84,8 +86,34 @@ begin
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM Vexrin.NativeHost.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
 
-function PrepareToInstall(var NeedsRestart: Boolean): String;
+function IsVexrinRunning(): Boolean;
+var
+  ResultCode: Integer;
 begin
+  // find.exe exits with 0 when tasklist listed the process.
+  Result := Exec(ExpandConstant('{cmd}'), '/C tasklist /FI "IMAGENAME eq Vexrin.exe" /NH | find /I "Vexrin.exe" >NUL',
+    '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
+end;
+
+function ShouldRelaunch(): Boolean;
+begin
+  Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Waited: Integer;
+begin
+  // An in-app update closes Vexrin itself (pausing and saving its downloads): give it time before forcing it.
+  if ShouldRelaunch() then
+  begin
+    Waited := 0;
+    while IsVexrinRunning() and (Waited < 20) do
+    begin
+      Sleep(1000);
+      Waited := Waited + 1;
+    end;
+  end;
   StopVexrin();
   Result := '';
 end;

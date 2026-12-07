@@ -59,6 +59,8 @@ Vexrin does not promise a fixed "X times faster" result. Multi-connection speed 
 - Ctrl+V adds links from the clipboard. **When all downloads finish** (bottom right) can close Vexrin, sleep or shut down.
 - Closing the window keeps Vexrin running in the tray. Use **Exit** in the tray menu to quit.
 - **YouTube:** paste a YouTube link and choose a quality (video up to the best available, or MP3/M4A audio). One video per link, or a whole playlist (up to 200 videos) when you paste a playlist link or tick the playlist box. The first time, Vexrin downloads yt-dlp, ffmpeg and deno (roughly 200 MB, about 500 MB on disk) into `%LocalAppData%\Vexrin\tools` after checking their published checksums, and it refreshes yt-dlp every few days because YouTube changes often. Use **Options > Update YouTube tools** if downloads start failing. Only download videos you have the right to save; this is your responsibility under YouTube's terms and local law. Age-restricted, private and members-only videos cannot be downloaded.
+- **Updates:** Vexrin looks for new versions on its GitHub releases page and asks before installing (Options > Check for new versions automatically).
+- **Expired links:** right-click a failed download > **Refresh download address...** to continue it with a new link.
 - Vexrin does not scan files for malware. Scan programs and scripts before running them.
 
 ## Your data

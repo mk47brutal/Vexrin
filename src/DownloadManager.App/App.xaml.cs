@@ -13,6 +13,7 @@ public partial class App : Application
     public static DownloadManagerService Manager { get; private set; } = null!;
     public static AppSettingsStore Settings { get; private set; } = null!;
     public static ToolManager Tools { get; private set; } = null!;
+    internal static UpdateService Updates { get; private set; } = null!;
     public static LicenseService License { get; private set; } = null!;
 
     /// <summary>True once the user chose Exit (or Windows is shutting down): the window may then really close.</summary>
@@ -83,6 +84,9 @@ public partial class App : Application
                     probe.Url.AbsoluteUri, probe.CookieHeader, probe.UserAgent, probe.Referrer, ct));
             _ipc = new IpcPipeServer(handler);
             _ipc.Start();
+
+            Updates = new UpdateService(http, DataDir);
+            Updates.Start();
 
             // Keep the persisted settings model backward-compatible, while making the new default visual style dark purple.
             var startupTheme = Settings.Current.Theme == "Light" ? "Light" : "Dark";

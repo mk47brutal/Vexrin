@@ -34,6 +34,10 @@
 - Already downloaded: adding a link whose finished file still exists asks to download again, skip, or cancel. Browser hand-offs are still downloaded, and the notification says "downloaded before".
 - Stalled connections no longer hang a download forever: 30 s without data (60 s for the first answer) counts as a dropped connection and is retried from where it stopped.
 
+- In-app updates: Vexrin checks its GitHub releases after start-up and once a day (Options can turn this off or check now), asks before downloading, verifies the installer's size and SHA-256, installs silently and starts again. "Skip this version" is remembered. The version is read from the installer name, so mislabelled release tags cannot cause an update loop.
+- Quality picker for any video page: the popup shows the qualities a video really has (now including 4K, 2K and 360p) with estimated sizes, for YouTube and for streamed video on other sites.
+- Refresh download address: when a link expires, give the download a new link (paste it, or click the link again in the browser within 10 minutes). The new link must be the same file (same size); the part already downloaded is kept.
+
 **Fixes from the 0.9 review**
 - Installer registers the browser host machine-wide; uninstall removes it whichever administrator account runs it.
 - Partial files go to `%LocalAppData%\Vexrin\Temp`; "Start with Windows" uses the name the uninstaller removes.

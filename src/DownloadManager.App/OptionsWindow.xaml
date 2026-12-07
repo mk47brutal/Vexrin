@@ -81,6 +81,9 @@
                 <CheckBox x:Name="NotifyBox" Content="Notify when a download finishes or fails" Margin="0,4" />
                 <CheckBox x:Name="TrayBox" Content="Keep running in the tray when the window is closed" Margin="0,8,0,4" />
                 <CheckBox x:Name="StartupBox" Content="Start Vexrin with Windows (minimised)" Margin="0,8,0,4" />
+                <CheckBox x:Name="UpdatesBox" Content="Check for new versions automatically" Margin="0,8,0,4"
+                          ToolTip="Looks at Vexrin's GitHub releases at start-up and once a day. Nothing is installed without asking." />
+                <Button Content="Check for updates now" HorizontalAlignment="Left" Margin="0,6,0,0" Click="CheckUpdates_Click" />
 
                 <TextBlock Text="YOUTUBE" Style="{StaticResource SectionLabel}" Margin="0,22,0,8" />
                 <CheckBox x:Name="EmbedBox" Content="Embed title, chapters and cover art in the file" Margin="0,4"
