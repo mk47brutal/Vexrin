@@ -6,7 +6,7 @@ public sealed class DownloadManagerOptions
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
 
     public string TempDirectory { get; set; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Fetchly", "Temp");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Vexrin", "Temp");
 
     /// <summary>
     /// Keep partial files in a hidden folder inside each download's destination instead of <see cref="TempDirectory"/>.

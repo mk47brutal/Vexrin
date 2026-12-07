@@ -20,14 +20,14 @@ internal sealed class TrayService : IDisposable
         _exit = exit;
 
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("Open Fetchly", null, (_, _) => _show());
+        menu.Items.Add("Open Vexrin", null, (_, _) => _show());
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => _exit());
 
         _icon = new Forms.NotifyIcon
         {
             Icon = LoadIcon(),
-            Text = "Fetchly",
+            Text = "Vexrin",
             Visible = true,
             ContextMenuStrip = menu,
         };
@@ -107,7 +107,7 @@ internal sealed class TrayService : IDisposable
     {
         if (_hintShown) return;
         _hintShown = true;
-        _icon.ShowBalloonTip(3000, "Fetchly is still running", "Double-click the tray icon to open it. Use Exit in its menu to quit.", Forms.ToolTipIcon.Info);
+        _icon.ShowBalloonTip(3000, "Vexrin is still running", "Double-click the tray icon to open it. Use Exit in its menu to quit.", Forms.ToolTipIcon.Info);
     }
 
     private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max] + "...";

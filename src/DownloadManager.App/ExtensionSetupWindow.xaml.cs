@@ -13,9 +13,9 @@ public partial class ExtensionSetupWindow : Window
     private static readonly (string Title, string Description, string Action)[] Steps =
     {
         ("Turn on Developer mode", "Enable developer mode on the browser extension page.", "Developer mode"),
-        ("Click Load unpacked", "Choose the Fetchly extension folder that is already open.", "Load unpacked"),
-        ("Select the Fetchly folder", "Select the folder named “extension” and confirm.", "Select folder"),
-        ("Pin Fetchly", "Pin Fetchly from the browser's Extensions menu so it is always one click away.", "Pin Fetchly")
+        ("Click Load unpacked", "Choose the Vexrin extension folder that is already open.", "Load unpacked"),
+        ("Select the Vexrin folder", "Select the folder named “extension” and confirm.", "Select folder"),
+        ("Pin Vexrin", "Pin Vexrin from the browser's Extensions menu so it is always one click away.", "Pin Vexrin")
     };
 
     public ExtensionSetupWindow(string browser, string extensionPath)

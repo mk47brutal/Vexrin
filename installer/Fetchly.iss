@@ -53,11 +53,15 @@ Name: "{group}\Uninstall Vexrin"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\Vexrin"; Filename: "{app}\Vexrin.exe"; Tasks: desktopicon
 
 [Run]
-; Native messaging is registered under HKCU, so it must run as the user who is installing, not as an
-; over-the-shoulder administrator account (runasoriginaluser).
+; Remove the per-user registration written by installers before 0.9 (as the user who is installing), then register
+; the native host machine-wide (HKLM, manifest in {app}). Machine scope works for every Windows account, and the
+; uninstaller can remove it whichever administrator account confirms the uninstall.
 Filename: "powershell.exe"; \
-  Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\register-native-host.ps1"" -HostPath ""{app}\Vexrin.NativeHost.exe"""; \
+  Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\register-native-host.ps1"" -Scope User -Uninstall"; \
   Flags: runhidden runasoriginaluser; StatusMsg: "Connecting Vexrin to Chrome, Edge and Brave..."
+Filename: "powershell.exe"; \
+  Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\register-native-host.ps1"" -Scope Machine -HostPath ""{app}\Vexrin.NativeHost.exe"""; \
+  Flags: runhidden; StatusMsg: "Connecting Vexrin to Chrome, Edge and Brave..."
 Filename: "powershell.exe"; \
   Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\setup-browser-extension.ps1"" -ExtensionPath ""{app}\extension"""; \
   Flags: postinstall; Tasks: browserintegration; StatusMsg: "Opening browser extension setup..."
@@ -65,8 +69,11 @@ Filename: "{app}\Vexrin.exe"; Description: "Launch Vexrin"; Flags: nowait postin
 
 [UninstallRun]
 Filename: "powershell.exe"; \
-  Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\register-native-host.ps1"" -Uninstall"; \
+  Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\register-native-host.ps1"" -Scope Machine -HostPath ""{app}\Vexrin.NativeHost.exe"" -Uninstall"; \
   Flags: runhidden; RunOnceId: "UnregisterNativeHost"
+
+[UninstallDelete]
+Type: files; Name: "{app}\com.fetchly.nativehost.json"
 
 [Code]
 procedure StopVexrin();

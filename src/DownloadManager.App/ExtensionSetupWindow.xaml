@@ -2,7 +2,7 @@
         x:Class="DownloadManager.UI.ExtensionSetupWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Set up Fetchly extension" Width="720" Height="540"
+        Title="Set up Vexrin extension" Width="720" Height="540"
         MinWidth="620" MinHeight="480" ResizeMode="CanResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
     <Window.Resources>
@@ -20,8 +20,8 @@
 
         <StackPanel>
             <TextBlock Text="FETCHLY BROWSER EXTENSION" Style="{StaticResource SectionLabel}" />
-            <TextBlock x:Name="TitleText" Text="Set up Fetchly in your browser" Style="{StaticResource TitleText}" Margin="0,7,0,0"/>
-            <TextBlock x:Name="HintText" Text="Fetchly has opened the extension folder and your browser's extension page." 
+            <TextBlock x:Name="TitleText" Text="Set up Vexrin in your browser" Style="{StaticResource TitleText}" Margin="0,7,0,0"/>
+            <TextBlock x:Name="HintText" Text="Vexrin has opened the extension folder and your browser's extension page." 
                        Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,6,0,0"/>
         </StackPanel>
 
@@ -41,7 +41,7 @@
                     </Border>
                     <StackPanel Margin="12,0,0,0">
                         <TextBlock x:Name="StepHeading" Text="Turn on Developer mode" FontWeight="SemiBold" FontSize="16"/>
-                        <TextBlock x:Name="StepDescription" Text="The browser needs developer mode before it can load Fetchly." 
+                        <TextBlock x:Name="StepDescription" Text="The browser needs developer mode before it can load Vexrin." 
                                    Style="{StaticResource CaptionText}" Margin="0,3,0,0"/>
                     </StackPanel>
                 </StackPanel>

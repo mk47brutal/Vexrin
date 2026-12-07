@@ -6,7 +6,10 @@ namespace DownloadManager.UI;
 internal static class StartupRegistration
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string ValueName = "Fetchly";
+    // Must match the value the uninstaller removes (installer/Fetchly.iss).
+    private const string ValueName = "Vexrin";
+    // Written by builds before 0.9; removed so Windows does not try to start a path that no longer exists.
+    private const string LegacyValueName = "Fetchly";
 
     public static void Set(bool enabled)
     {
@@ -14,6 +17,7 @@ internal static class StartupRegistration
         {
             using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
             if (key is null) return;
+            key.DeleteValue(LegacyValueName, throwOnMissingValue: false);
             if (enabled && Environment.ProcessPath is { } exe)
                 key.SetValue(ValueName, $"\"{exe}\" --minimized");
             else

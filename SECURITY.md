@@ -10,7 +10,7 @@ Please do **not** publish exploitable details in a public issue.
 
 Use the repository's GitHub Security / private vulnerability reporting feature when available. Include:
 
-- affected Fetchly version or commit
+- affected Vexrin version or commit
 - Windows version
 - reproduction steps
 - impact
@@ -20,6 +20,6 @@ Allow time for investigation before public disclosure.
 
 ## Security principles
 
-Fetchly is designed as a local-first desktop application. Browser integration uses a native messaging host. Downloads and local application data should be treated as untrusted input.
+Vexrin is designed as a local-first desktop application. Browser integration uses a native messaging host. Downloads and local application data should be treated as untrusted input.
 
 Do not include credentials, browser cookies, private download URLs, or personal information in bug reports.

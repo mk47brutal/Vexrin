@@ -1,14 +1,14 @@
 <Window x:Class="DownloadManager.UI.LicenseWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Fetchly License" Width="520" Height="330"
+        Title="Vexrin License" Width="520" Height="330"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
         Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}">
     <Grid Margin="28">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <TextBlock Text="Fetchly License" FontSize="24" FontWeight="SemiBold" />
+        <TextBlock Text="Vexrin License" FontSize="24" FontWeight="SemiBold" />
         <TextBlock x:Name="StateText" Grid.Row="1" Margin="0,8,0,18" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" />
         <Grid Grid.Row="2">
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>

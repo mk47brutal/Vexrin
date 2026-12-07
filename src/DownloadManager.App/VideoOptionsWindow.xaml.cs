@@ -26,7 +26,7 @@ public partial class VideoOptionsWindow : Window
         ToolsNote.Text = toolsInstalled
             ? ""
             : "The first YouTube download sets up three helper tools (yt-dlp, ffmpeg and deno: a download of roughly 200 MB) " +
-              "from their official releases. This happens once; Fetchly keeps yt-dlp up to date afterwards.";
+              "from their official releases. This happens once; Vexrin keeps yt-dlp up to date afterwards.";
         ToolsNote.Visibility = toolsInstalled ? Visibility.Collapsed : Visibility.Visible;
     }
 

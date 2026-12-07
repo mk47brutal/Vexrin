@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest an improvement to Fetchly
+about: Suggest an improvement to Vexrin
 title: "[Feature] "
 labels: enhancement
 ---

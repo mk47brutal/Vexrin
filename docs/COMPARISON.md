@@ -1,8 +1,8 @@
-# Fetchly in the download-manager landscape
+# Vexrin in the download-manager landscape
 
-This is a capability-oriented comparison, not a claim that Fetchly is universally better.
+This is a capability-oriented comparison, not a claim that Vexrin is universally better.
 
-| Capability | Fetchly |
+| Capability | Vexrin |
 |---|---|
 | Windows desktop app | Yes |
 | Multi-connection downloads | Yes |
@@ -29,7 +29,7 @@ Future benchmark reports should publish the exact:
 - connection count
 - network conditions
 - Windows version
-- Fetchly version
+- Vexrin version
 - competing application version
 - number of repetitions
 - cold/warm cache state
@@ -37,4 +37,4 @@ Future benchmark reports should publish the exact:
 - resume behavior
 - CPU and memory observations
 
-Until those measurements are published, Fetchly should describe itself as a **download manager with multi-connection acceleration**, not as a guaranteed percentage faster than another product.
+Until those measurements are published, Vexrin should describe itself as a **download manager with multi-connection acceleration**, not as a guaranteed percentage faster than another product.

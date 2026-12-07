@@ -11,7 +11,7 @@ public partial class OptionsWindow : Window
     {
         InitializeComponent();
         ShowToolsStatus();
-        AboutText.Text = "Fetchly " + (typeof(OptionsWindow).Assembly.GetName().Version?.ToString(3) ?? "");
+        AboutText.Text = "Vexrin " + (typeof(OptionsWindow).Assembly.GetName().Version?.ToString(3) ?? "");
         var s = App.Settings.Current;
         ConnectionsBox.Text = s.MaxConnections.ToString(CultureInfo.InvariantCulture);
         SpeedBox.Text = s.SpeedLimitKBps.ToString(CultureInfo.InvariantCulture);
@@ -85,7 +85,7 @@ public partial class OptionsWindow : Window
     {
         var t = App.Tools;
         ToolsStatus.Text = t.AreInstalled
-            ? "Ready. Fetchly checks for a newer yt-dlp every few days."
+            ? "Ready. Vexrin checks for a newer yt-dlp every few days."
             : "Not set up yet. The tools (a download of roughly 200 MB) are downloaded the first time you save a YouTube video.";
     }
 

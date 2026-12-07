@@ -1,11 +1,11 @@
-# Contributing to Fetchly
+# Contributing to Vexrin
 
-Thanks for helping improve Fetchly, a Windows-first download manager.
+Thanks for helping improve Vexrin, a Windows-first download manager.
 
 ## Before opening an issue
 
 - Search existing issues first.
-- For a bug, include the Fetchly version, Windows version, steps to reproduce, expected behavior, actual behavior, and relevant logs.
+- For a bug, include the Vexrin version, Windows version, steps to reproduce, expected behavior, actual behavior, and relevant logs.
 - Never post private URLs, tokens, cookies, credentials, personal data, or copyrighted files you do not have permission to share.
 
 ## Development

@@ -1,6 +1,6 @@
 @echo off
 setlocal
-rem Double-click or run from cmd. Extracts Fetchly-stage1*.zip if it sits next to this file,
+rem Double-click or run from cmd. Extracts Vexrin-stage1*.zip if it sits next to this file,
 rem installs .NET 10 SDK if missing, then restores, builds and tests.
 rem Extra arguments pass through, e.g.  setup.bat -SkipTests
 

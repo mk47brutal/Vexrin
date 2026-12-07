@@ -336,7 +336,7 @@ public sealed class YtDlpEngine : IDownloadEngine
         if (Has(text, "confirm you’re not a bot") || Has(text, "confirm you're not a bot"))
             return "YouTube is asking to confirm you are not a bot. Try again later, or update the YouTube tools in Options.";
         if (Has(text, "confirm your age") || Has(text, "age-restricted") || Has(text, "inappropriate for some users"))
-            return "This video is age-restricted and needs a signed-in YouTube account, which Fetchly does not use.";
+            return "This video is age-restricted and needs a signed-in YouTube account, which Vexrin does not use.";
         if (Has(text, "Private video")) return "This video is private.";
         if (Has(text, "members-only") || Has(text, "Join this channel")) return "This video is for channel members only.";
         if (Has(text, "Video unavailable") || Has(text, "This video is not available") || Has(text, "has been removed"))
