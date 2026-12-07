@@ -6,10 +6,11 @@ export const PROTOCOL_VERSION = 1;
 // reply). The extension must outwait that, otherwise it reports a failure while the app goes on to accept the
 // download, and the browser would download the same file a second time.
 export const DEFAULT_TIMEOUT_MS = 20000;
-export const COMMAND_TIMEOUT_MS = Object.freeze({ add_download: 45000, ping: 8000 });
+// probe_media runs yt-dlp on the page (the host allows it 90 s).
+export const COMMAND_TIMEOUT_MS = Object.freeze({ add_download: 45000, ping: 8000, probe_media: 100000 });
 export const COMMANDS = Object.freeze([
   'ping', 'get_status', 'add_download', 'pause_download', 'resume_download',
-  'cancel_download', 'get_recent_downloads', 'open_downloads_folder',
+  'cancel_download', 'get_recent_downloads', 'open_downloads_folder', 'probe_media',
 ]);
 
 let counter = 0;
@@ -130,6 +131,7 @@ export function describeError(error) {
     case 'app_unavailable': return 'The Vexrin app is not running.';
     case 'license_required': return error?.message ?? 'Your Vexrin trial has ended. Open Vexrin and activate a license.';
     case 'timeout': return 'Vexrin did not respond in time.';
+    case 'tools_installing': return error?.message ?? 'Vexrin is setting up its video tools. Try again in a minute.';
     default: return error?.message ?? 'Something went wrong.';
   }
 }

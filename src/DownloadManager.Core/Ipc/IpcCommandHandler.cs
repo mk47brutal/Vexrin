@@ -15,6 +15,7 @@ public sealed class IpcCommandHandler
     private readonly Func<string, Task>? _openFolder;
     private readonly string _appVersion;
     private readonly ILogger _log;
+    private readonly Func<ProbeMediaRequest, CancellationToken, Task<MediaProbeResult>>? _probeMedia;
 
     public IpcCommandHandler(
         DownloadManagerService manager,
@@ -22,8 +23,10 @@ public sealed class IpcCommandHandler
         Func<string, Task>? openFolder = null,
         string? appVersion = null,
         LicenseService? license = null,
-        ILogger? logger = null)
+        ILogger? logger = null,
+        Func<ProbeMediaRequest, CancellationToken, Task<MediaProbeResult>>? probeMedia = null)
     {
+        _probeMedia = probeMedia;
         _manager = manager;
         _options = options;
         _openFolder = openFolder;
@@ -136,6 +139,32 @@ public sealed class IpcCommandHandler
                 var recent = _manager.Items.OrderByDescending(i => i.CreatedAt).Take(limit)
                     .Select(i => Describe(i, duplicate: false)).ToList();
                 return IpcResponse.Success(req.Id, new { downloads = recent });
+            }
+
+            case "probe_media":
+            {
+                if (!IpcParser.TryGetProbeMedia(req.Payload, out var probe, out var err))
+                    return IpcResponse.Fail(req.Id, err);
+                if (_probeMedia is null)
+                    return IpcResponse.Fail(req.Id, "not_supported", "Reading video qualities is not available.");
+                try
+                {
+                    var result = await _probeMedia(probe, ct).ConfigureAwait(false);
+                    return IpcResponse.Success(req.Id, new
+                    {
+                        title = result.Title,
+                        duration = result.DurationSeconds,
+                        qualities = result.Qualities.Select(q => new { id = q.Id, label = q.Label, bytes = q.ApproxBytes }).ToList(),
+                    });
+                }
+                catch (MediaToolsNotReadyException ex)
+                {
+                    return IpcResponse.Fail(req.Id, "tools_installing", ex.Message);
+                }
+                catch (DownloadException ex)
+                {
+                    return IpcResponse.Fail(req.Id, "probe_failed", ex.Message);
+                }
             }
 
             case "open_downloads_folder":

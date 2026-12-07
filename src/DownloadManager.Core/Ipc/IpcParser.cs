@@ -3,6 +3,9 @@ using System.Text.Json;
 
 namespace DownloadManager.Core.Ipc;
 
+/// <summary>probe_media: which qualities does the video on this page offer?</summary>
+public sealed record ProbeMediaRequest(Uri Url, string? Referrer, string? CookieHeader, string? UserAgent);
+
 public sealed record AddDownloadRequest(
     Uri Url,
     string? FileName,
@@ -163,6 +166,29 @@ public static class IpcParser
         }
 
         result = new AddDownloadRequest(uri, fileName, source, referrer, media, cookieHeader, userAgent, mime);
+        return true;
+    }
+
+    private static readonly HashSet<string> ProbeFields = new(StringComparer.Ordinal) { "url", "referrer", "cookieHeader", "userAgent" };
+
+    /// <summary>probe_media payload: url (http/https) plus the same optional browser context as add_download.</summary>
+    public static bool TryGetProbeMedia(
+        JsonElement payload,
+        [NotNullWhen(true)] out ProbeMediaRequest? result,
+        [NotNullWhen(false)] out IpcError? error)
+    {
+        result = null;
+        foreach (var prop in payload.EnumerateObject())
+        {
+            if (!ProbeFields.Contains(prop.Name))
+            {
+                error = new("field_not_allowed", $"Field '{prop.Name}' is not allowed.");
+                return false;
+            }
+        }
+        // Same validation as add_download (url, referrer, cookie and user-agent limits).
+        if (!TryGetAddDownload(payload, out var add, out error)) return false;
+        result = new ProbeMediaRequest(add.Url, add.Referrer, add.CookieHeader, add.UserAgent);
         return true;
     }
 

@@ -23,7 +23,7 @@ public sealed class AppForwarder
     }
 
     /// <param name="launchIfNeeded">Start Vexrin.exe (next to this host) when it is not running; used only for add_download.</param>
-    public async Task<byte[]> ForwardAsync(byte[] request, string? id, bool launchIfNeeded, CancellationToken ct = default)
+    public async Task<byte[]> ForwardAsync(byte[] request, string? id, bool launchIfNeeded, CancellationToken ct = default, TimeSpan? replyTimeout = null)
     {
         var client = await TryConnectAsync(TimeSpan.FromMilliseconds(500), ct).ConfigureAwait(false);
         if (client is null && launchIfNeeded && TryLaunchApp())
@@ -37,7 +37,7 @@ public sealed class AppForwarder
             try
             {
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                timeout.CancelAfter(TimeSpan.FromSeconds(20));
+                timeout.CancelAfter(replyTimeout ?? TimeSpan.FromSeconds(20));
 
                 await IpcFraming.WriteFrameAsync(client, request, timeout.Token).ConfigureAwait(false);
                 var reply = await IpcFraming.ReadFrameAsync(client, IpcProtocol.MaxResponseBytes, timeout.Token).ConfigureAwait(false);

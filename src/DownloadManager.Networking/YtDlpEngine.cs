@@ -70,6 +70,48 @@ public sealed class YtDlpEngine : IDownloadEngine
         }
     }
 
+    // ------------------------------------------------------------------ quality picker
+
+    /// <summary>
+    /// Reads which qualities the video on a page really offers (yt-dlp -J), with size estimates, without downloading.
+    /// When the tools are not installed yet this starts installing them and throws <see cref="MediaToolsNotReadyException"/>
+    /// at once, so a browser waiting for an answer is not kept waiting for a 200 MB download.
+    /// </summary>
+    public async Task<MediaProbeResult> ProbeAsync(string url, string? cookieHeader, string? userAgent, string? referrer, CancellationToken ct)
+    {
+        if (!UrlValidator.TryParse(url, out var uri, out var error)) throw new DownloadException(error);
+        if (!_tools.AreInstalled)
+        {
+            _ = Task.Run(() => _tools.EnsureInstalledAsync(null, CancellationToken.None));
+            throw new MediaToolsNotReadyException(
+                "Vexrin is setting up its video tools (one time, about 200 MB). Try again in a minute or two.");
+        }
+
+        var workDir = Path.Combine(_tools.ToolsDirectory, "probe");
+        Directory.CreateDirectory(workDir);
+        var item = new DownloadItem
+        {
+            Url = uri.AbsoluteUri, Referrer = referrer, BrowserCookieHeader = cookieHeader, BrowserUserAgent = userAgent,
+        };
+
+        var args = new List<string>(CommonArguments()) { "-J", "--no-download" };
+        using var context = BrowserContextFiles.Create(item, workDir);
+        args.AddRange(context.Arguments);
+        args.AddRange(["--", item.Url]);
+
+        var result = await RunProcessAsync(args, workDir, null, ct, timeout: TimeSpan.FromSeconds(75)).ConfigureAwait(false);
+        if (result.ExitCode != 0) throw ToException(result.Error);
+        var json = string.Join('\n', result.Output);
+        try
+        {
+            return MediaProbe.Parse(json);
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or FormatException)
+        {
+            throw new DownloadException("Could not read the list of video qualities.", null, ex);
+        }
+    }
+
     // ------------------------------------------------------------------ steps
 
     private async Task PrepareToolsAsync(DownloadItem item, IProgress<DownloadProgress> progress, CancellationToken ct)
@@ -286,10 +328,8 @@ public sealed class YtDlpEngine : IDownloadEngine
                 return ["-f", "ba/b", "-x", "--audio-format", "mp3", "--audio-quality", "0"];
             case "audio-m4a":
                 return ["-f", "ba[ext=m4a]/ba/b", "-x", "--audio-format", "m4a"];
-            case "1080":
-            case "720":
-            case "480":
-                return ["-f", $"bv*[height<={mediaFormat}]+ba/b[height<={mediaFormat}]/b",
+            case var id when MediaFormats.HeightOf(id) is int height:
+                return ["-f", $"bv*[height<={height}]+ba/b[height<={height}]/b",
                         "-S", "res,ext:mp4:m4a", "--merge-output-format", "mp4/mkv"];
             default: // "best"
                 return ["-f", "bv*+ba/b", "-S", "res,ext:mp4:m4a", "--merge-output-format", "mp4/mkv"];

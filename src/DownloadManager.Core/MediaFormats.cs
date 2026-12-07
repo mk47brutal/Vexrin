@@ -22,9 +22,12 @@ public static class MediaFormats
     public static readonly IReadOnlyList<Option> All =
     [
         new("best", "Best quality (video + audio)", false, "mp4"),
+        new("2160", "2160p (4K) video", false, "mp4"),
+        new("1440", "1440p (2K) video", false, "mp4"),
         new("1080", "1080p video", false, "mp4"),
         new("720", "720p video", false, "mp4"),
         new("480", "480p video", false, "mp4"),
+        new("360", "360p video", false, "mp4"),
         new("audio-mp3", "Audio only (MP3)", true, "mp3"),
         new("audio-m4a", "Audio only (M4A, original quality)", true, "m4a"),
     ];
@@ -33,4 +36,12 @@ public static class MediaFormats
         id is null ? null : All.FirstOrDefault(o => string.Equals(o.Id, id, StringComparison.Ordinal));
 
     public static bool IsValid(string? id) => Find(id) is not null;
+
+    /// <summary>Height limits behind the numeric ids, highest first.</summary>
+    public static readonly IReadOnlyList<int> Heights = [2160, 1440, 1080, 720, 480, 360];
+
+    /// <summary>The height limit of a numeric id ("720" -> 720), or null for best/audio.</summary>
+    public static int? HeightOf(string? id) =>
+        int.TryParse(id, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var h) &&
+        Heights.Contains(h) ? h : null;
 }

@@ -142,23 +142,67 @@ async function renderMedia() {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'primary';
-    b.textContent = 'Download';
-    b.addEventListener('click', async () => {
-      b.disabled = true;
-      const context = await buildBrowserContext(activeTab.url, activeTab.url);
-      const r = await sendCommand('add_download', {
-        url: activeTab.url, source: 'popup-stream', media: normalizeYouTubeFormat(popupSettings?.youtubeFormat), ...context,
-      });
-      if (r.ok) b.textContent = r.data.duplicate ? 'Queued' : 'Sent';
-      else { b.disabled = false; showMessage(describeError(r.error), true); }
-      refresh();
-    });
+    b.textContent = 'Choose quality';
+    b.addEventListener('click', () => showQualities(activeTab.url, 'popup-stream'));
     li.append(info, b);
     list.append(li);
   }
 
   note.hidden = true;
   note.textContent = '';
+}
+
+/** IDM-style picker: asks Vexrin which qualities the page's video really has, then downloads the one clicked. */
+async function showQualities(pageUrl, source) {
+  const section = $('qualitySection');
+  const list = $('qualities');
+  const status = $('qualityStatus');
+  section.hidden = false;
+  list.replaceChildren();
+  $('qualityTitle').textContent = 'Choose quality';
+  status.textContent = 'Reading the video on this page...';
+
+  const context = await buildBrowserContext(pageUrl, pageUrl);
+  const r = await sendCommand('probe_media', { url: pageUrl, ...context });
+  if (!r.ok) { status.textContent = describeError(r.error); return; }
+
+  const { title, duration, qualities = [] } = r.data;
+  $('qualityTitle').textContent = title || 'Choose quality';           // remote text: textContent only
+  status.textContent = qualities.length
+    ? (duration ? `Length ${formatDuration(duration)}. Sizes are estimates.` : 'Sizes are estimates.')
+    : 'No downloadable video was found on this page.';
+
+  for (const q of qualities) {
+    const li = document.createElement('li');
+    const info = document.createElement('div');
+    info.className = 'info';
+    const name = document.createElement('div');
+    name.className = 'name';
+    name.textContent = q.label;
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.textContent = q.bytes > 0 ? '~' + formatBytes(q.bytes) : 'size unknown';
+    info.append(name, meta);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'primary';
+    b.textContent = 'Download';
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      const add = await sendCommand('add_download', { url: pageUrl, source, media: q.id, ...context });
+      if (add.ok) b.textContent = add.data.duplicate ? 'Queued' : 'Sent';
+      else { b.disabled = false; showMessage(describeError(add.error), true); }
+      refresh();
+    });
+    li.append(info, b);
+    list.append(li);
+  }
+}
+
+function formatDuration(seconds) {
+  const s = Math.round(seconds);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  return (h ? `${h}:${String(m).padStart(2, '0')}` : `${m}`) + ':' + String(r).padStart(2, '0');
 }
 
 function renderYouTube(settings) {
@@ -174,6 +218,7 @@ function renderYouTube(settings) {
 
   if (ytBound) return;
   ytBound = true;
+  $('ytMore').addEventListener('click', () => showQualities(canonicalYouTubeUrl(activeTab.url), 'popup-youtube'));
   $('ytGo').addEventListener('click', async () => {
     const button = $('ytGo');
     const r = await sendCommand('add_download', {

@@ -47,3 +47,9 @@ public sealed class DownloadException : Exception
     public DownloadException(string message, System.Net.HttpStatusCode? statusCode = null, Exception? inner = null)
         : base(message, inner) => StatusCode = statusCode;
 }
+
+/// <summary>The video tools (yt-dlp, ffmpeg) are still being installed; the request can be repeated shortly.</summary>
+public sealed class MediaToolsNotReadyException : Exception
+{
+    public MediaToolsNotReadyException(string message) : base(message) { }
+}

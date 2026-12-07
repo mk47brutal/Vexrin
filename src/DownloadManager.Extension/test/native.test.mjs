@@ -17,7 +17,7 @@ test('unknown commands are rejected before sending', () => {
 test('command list matches the documented protocol', () => {
   assert.deepEqual([...COMMANDS].sort(), [
     'add_download', 'cancel_download', 'get_recent_downloads', 'get_status',
-    'open_downloads_folder', 'pause_download', 'ping', 'resume_download',
+    'open_downloads_folder', 'pause_download', 'ping', 'probe_media', 'resume_download',
   ]);
 });
 

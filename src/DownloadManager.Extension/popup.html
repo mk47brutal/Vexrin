@@ -6,7 +6,10 @@
   <link rel="stylesheet" href="ui.css">
   <style>
     body { width: 380px; padding: 14px; }
-    ul#media button { padding: 3px 10px; }
+    ul#media button, ul#qualities button { padding: 3px 10px; }
+    ul#qualities li { display: flex; align-items: center; gap: 8px; }
+    ul#qualities .info { flex: 1; min-width: 0; }
+    button.linkish { background: none; border: none; color: var(--accent, #2563eb); padding: 4px 0; cursor: pointer; font-size: 12px; }
     ul#media li { display: flex; align-items: center; gap: 8px; }
     ul#media .info { flex: 1; min-width: 0; }
     ul { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow-y: auto; }
@@ -44,6 +47,13 @@
       <select id="ytFormat" aria-label="Quality"></select>
       <button id="ytGo" class="primary" type="button">Download</button>
     </div>
+    <button id="ytMore" type="button" class="linkish">Show available qualities and sizes</button>
+  </section>
+
+  <section id="qualitySection" hidden>
+    <h2 id="qualityTitle">Choose quality</h2>
+    <p id="qualityStatus" class="muted"></p>
+    <ul id="qualities"></ul>
   </section>
 
   <section id="mediaSection" hidden>
