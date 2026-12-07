@@ -16,6 +16,13 @@ public sealed class EngineOptions
     /// their category (Video, Music, ...). Downloads with any other destination are left where they are.
     /// </summary>
     public string? CategoryRoot { get; set; }
+    /// <summary>
+    /// A connection that sends no data for this long is treated as dropped and retried (resuming where it stopped).
+    /// Without it a stalled server could leave a download "running" forever.
+    /// </summary>
+    public TimeSpan StallTimeout { get; set; } = TimeSpan.FromSeconds(30);
+    /// <summary>How long to wait for a server to start answering a request.</summary>
+    public TimeSpan HeaderTimeout { get; set; } = TimeSpan.FromSeconds(60);
     /// <summary>YouTube downloads: embed the title/description, chapters and cover art in the finished file.</summary>
     public bool EmbedMediaExtras { get; set; } = true;
 }

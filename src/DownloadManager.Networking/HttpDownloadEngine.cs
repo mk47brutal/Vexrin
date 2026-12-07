@@ -24,6 +24,15 @@ public sealed class HttpDownloadEngine : IDownloadEngine
         public ResourceChangedException(string message) : base(message) { }
     }
 
+    /// <summary>
+    /// The server stopped sending (or never started answering). An IOException, so it counts as a dropped connection:
+    /// segments retry in place and the download manager's retry policy resumes the rest.
+    /// </summary>
+    public sealed class StalledConnectionException : IOException
+    {
+        public StalledConnectionException(string message) : base(message) { }
+    }
+
     private sealed class ProgressCounter
     {
         private long _value;
@@ -103,9 +112,7 @@ public sealed class HttpDownloadEngine : IDownloadEngine
             if (offset == 0) TempFiles.DeleteAll(item.TempPath);
 
             using var request = BuildRequest(uri, item, offset);
-            using var response = await _http
-                .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct)
-                .ConfigureAwait(false);
+            using var response = await SendWithTimeoutAsync(request, ct).ConfigureAwait(false);
 
             if (offset > 0 && response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable)
             {
@@ -182,7 +189,7 @@ public sealed class HttpDownloadEngine : IDownloadEngine
 
             while (true)
             {
-                var read = await body.ReadAsync(buffer.AsMemory(0, BufferSize), ct).ConfigureAwait(false);
+                var read = await ReadWithStallTimeoutAsync(body, buffer.AsMemory(0, BufferSize), ct).ConfigureAwait(false);
                 if (read == 0) break;
 
                 await file.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
@@ -224,7 +231,7 @@ public sealed class HttpDownloadEngine : IDownloadEngine
         using var probe = new HttpRequestMessage(HttpMethod.Get, uri);
         ApplyBrowserContext(probe, item);
         probe.Headers.Range = new RangeHeaderValue(0, 0);
-        using var response = await _http.SendAsync(probe, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+        using var response = await SendWithTimeoutAsync(probe, ct).ConfigureAwait(false);
 
         if (response.StatusCode != HttpStatusCode.PartialContent) return false;
         var range = response.Content.Headers.ContentRange;
@@ -360,7 +367,7 @@ public sealed class HttpDownloadEngine : IDownloadEngine
         var validator = BuildIfRange(item);
         if (validator is not null) request.Headers.IfRange = validator;
 
-        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+        using var response = await SendWithTimeoutAsync(request, ct).ConfigureAwait(false);
 
         // 200 = the server ignored the Range or the validator no longer matches; 416 = our offsets are wrong.
         if (response.StatusCode is HttpStatusCode.OK or HttpStatusCode.RequestedRangeNotSatisfiable)
@@ -384,7 +391,7 @@ public sealed class HttpDownloadEngine : IDownloadEngine
             {
                 // Never read past the segment boundary, even if a server sends extra bytes.
                 var want = (int)Math.Min(BufferSize, remaining);
-                var read = await body.ReadAsync(buffer.AsMemory(0, want), ct).ConfigureAwait(false);
+                var read = await ReadWithStallTimeoutAsync(body, buffer.AsMemory(0, want), ct).ConfigureAwait(false);
                 if (read == 0) break;
 
                 await file.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
@@ -458,6 +465,36 @@ public sealed class HttpDownloadEngine : IDownloadEngine
     // ==================================================================
     // Shared helpers
     // ==================================================================
+
+    private async Task<HttpResponseMessage> SendWithTimeoutAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(_options.HeaderTimeout);
+        try
+        {
+            return await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw new StalledConnectionException(
+                $"The server did not answer within {_options.HeaderTimeout.TotalSeconds:0} seconds.");
+        }
+    }
+
+    private async Task<int> ReadWithStallTimeoutAsync(Stream body, Memory<byte> buffer, CancellationToken ct)
+    {
+        using var idle = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        idle.CancelAfter(_options.StallTimeout);
+        try
+        {
+            return await body.ReadAsync(buffer, idle.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw new StalledConnectionException(
+                $"No data was received for {_options.StallTimeout.TotalSeconds:0} seconds; the connection stalled.");
+        }
+    }
 
     private static HttpRequestMessage BuildRequest(Uri uri, DownloadItem item, long offset)
     {
