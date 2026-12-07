@@ -8,7 +8,7 @@ namespace DownloadManager.Networking;
 /// Installs and updates the helper programs behind YouTube downloads: yt-dlp (the extractor), ffmpeg (joins video and
 /// audio, makes MP3) and deno (the JavaScript runtime YouTube now requires). They are fetched from their official
 /// GitHub releases on first use, checked against the SHA-256 checksums published with each release, and kept in one
-/// folder inside Fetchly's data directory.
+/// folder inside Vexrin's data directory.
 /// </summary>
 public sealed class ToolManager
 {

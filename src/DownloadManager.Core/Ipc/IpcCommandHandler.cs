@@ -15,19 +15,22 @@ public sealed class IpcCommandHandler
     private readonly Func<string, Task>? _openFolder;
     private readonly string _appVersion;
     private readonly ILogger _log;
+    private readonly Func<ProbeMediaRequest, CancellationToken, Task<MediaProbeResult>>? _probeMedia;
 
     public IpcCommandHandler(
         DownloadManagerService manager,
         DownloadManagerOptions options,
         Func<string, Task>? openFolder = null,
-        string appVersion = "1.2.0",
+        string? appVersion = null,
         LicenseService? license = null,
-        ILogger? logger = null)
+        ILogger? logger = null,
+        Func<ProbeMediaRequest, CancellationToken, Task<MediaProbeResult>>? probeMedia = null)
     {
+        _probeMedia = probeMedia;
         _manager = manager;
         _options = options;
         _openFolder = openFolder;
-        _appVersion = appVersion;
+        _appVersion = appVersion ?? typeof(IpcCommandHandler).Assembly.GetName().Version?.ToString(2) ?? "0.9";
         _license = license;
         _log = logger ?? NullLogger.Instance;
     }
@@ -65,7 +68,7 @@ public sealed class IpcCommandHandler
         switch (req.Command)
         {
             case "ping":
-                return IpcResponse.Success(req.Id, new { pong = true, app = "Fetchly", appVersion = _appVersion, protocol = IpcProtocol.Version });
+                return IpcResponse.Success(req.Id, new { pong = true, app = "Vexrin", appVersion = _appVersion, protocol = IpcProtocol.Version });
 
             case "get_status":
             {
@@ -89,6 +92,23 @@ public sealed class IpcCommandHandler
                 if (!IpcParser.TryGetAddDownload(req.Payload, out var add, out var err))
                     return IpcResponse.Fail(req.Id, err);
 
+                // "Refresh download address": the user re-clicked the link in the browser for a download whose
+                // address expired. Give that download the new link and resume it instead of starting a new one.
+                if (add.Media is null && _manager.FindAwaitingAddress(add.FileName, add.Url) is { } waiting)
+                {
+                    try
+                    {
+                        var refreshed = await _manager.RefreshAddressAsync(waiting.Id, add.Url.AbsoluteUri, add.Referrer,
+                            add.CookieHeader, add.UserAgent, ct: ct).ConfigureAwait(false);
+                        return IpcResponse.Success(req.Id, Describe(refreshed, duplicate: false, refreshed: true));
+                    }
+                    catch (InvalidOperationException ex)
+                    {
+                        // Not the same file after all: add it as a normal new download below.
+                        _log.LogInformation("Address refresh for {Id} not applied: {Reason}", waiting.Id, ex.Message);
+                    }
+                }
+
                 // Prevent duplicates: the same URL already waiting or transferring is reused, not queued twice.
                 var url = VideoSites.TryGetVideoId(add.Url, out var videoId)
                     ? VideoSites.CanonicalUrl(videoId)
@@ -99,6 +119,8 @@ public sealed class IpcCommandHandler
                 if (existing is not null)
                     return IpcResponse.Success(req.Id, Describe(existing, duplicate: true));
 
+                // Like IDM: tell the browser when the same file was downloaded before (it is downloaded again, not skipped).
+                var downloadedBefore = _manager.FindCompleted(url) is not null;
                 var item = await _manager.AddAsync(
                     url,
                     fileName: add.FileName,
@@ -109,7 +131,7 @@ public sealed class IpcCommandHandler
                     browserMime: add.Mime,
                     ct: ct).ConfigureAwait(false);
                 _log.LogInformation("Accepted download {Id} from {Source} ({Url})", item.Id, add.Source, UrlValidator.Redact(url));
-                return IpcResponse.Success(req.Id, Describe(item, duplicate: false));
+                return IpcResponse.Success(req.Id, Describe(item, duplicate: false, downloadedBefore));
             }
 
             case "pause_download":
@@ -136,6 +158,32 @@ public sealed class IpcCommandHandler
                 return IpcResponse.Success(req.Id, new { downloads = recent });
             }
 
+            case "probe_media":
+            {
+                if (!IpcParser.TryGetProbeMedia(req.Payload, out var probe, out var err))
+                    return IpcResponse.Fail(req.Id, err);
+                if (_probeMedia is null)
+                    return IpcResponse.Fail(req.Id, "not_supported", "Reading video qualities is not available.");
+                try
+                {
+                    var result = await _probeMedia(probe, ct).ConfigureAwait(false);
+                    return IpcResponse.Success(req.Id, new
+                    {
+                        title = result.Title,
+                        duration = result.DurationSeconds,
+                        qualities = result.Qualities.Select(q => new { id = q.Id, label = q.Label, bytes = q.ApproxBytes }).ToList(),
+                    });
+                }
+                catch (MediaToolsNotReadyException ex)
+                {
+                    return IpcResponse.Fail(req.Id, "tools_installing", ex.Message);
+                }
+                catch (DownloadException ex)
+                {
+                    return IpcResponse.Fail(req.Id, "probe_failed", ex.Message);
+                }
+            }
+
             case "open_downloads_folder":
                 if (_openFolder is null)
                     return IpcResponse.Fail(req.Id, "not_supported", "Opening folders is not available.");
@@ -148,7 +196,7 @@ public sealed class IpcCommandHandler
     }
 
     // Never includes the URL: it may carry signed tokens.
-    private static object Describe(DownloadItem i, bool duplicate) => new
+    private static object Describe(DownloadItem i, bool duplicate, bool downloadedBefore = false, bool refreshed = false) => new
     {
         id = i.Id.ToString("D"),
         fileName = i.FileName,
@@ -160,5 +208,7 @@ public sealed class IpcCommandHandler
         error = i.ErrorMessage,
         media = i.MediaFormat,
         duplicate,
+        downloadedBefore,
+        refreshed,
     };
 }

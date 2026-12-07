@@ -1,8 +1,53 @@
 # Changelog
 
-## 0.9 — Release packaging version alignment
-- Align the application and Edge extension package versions with the 0.9 release.
-- Ensure generated installer, portable and Edge extension artifacts use the release version.
+## 0.9 — Browser integration and release alignment
+**Browser extension**
+- Fixed: files whose type is only known from the browser's file name (signed or extension-less URLs) were never recognised, so downloads that should have gone to Vexrin stayed in the browser.
+- Fixed: the server's `Content-Disposition` file name now wins over the browser's local name (no more `get` or ` (1)` names); `attachment` without a file name is recognised too.
+- Browser downloads made with POST (form exports) stay with the browser instead of being replayed as GET.
+- A failed hand-off no longer retries on every download event: no repeated 20-second native-host waits or notification storms, and the decision survives a service-worker restart.
+- The browser's download is cancelled only after Vexrin has accepted the request, and is left alone if the browser already finished it.
+- Cookies, user agent and referrer are now also sent for context-menu, page-button, selection, page-scan and popup downloads, not only intercepted ones. Cookies that exceed the size limit are dropped whole instead of being cut in half.
+- The extension now waits long enough (45 s) for the native host to start Vexrin, so a slow start no longer ends up as two downloads.
+- Fixed: the "Download with Vexrin" button over videos and images never appeared because the master switch was off after installing. The extension now turns integration on by itself when the Vexrin app answers (only if settings were never saved; an explicit "off" is respected).
+- Page button: videos inside open shadow-DOM players are found, the button is built without `innerHTML` (works on Trusted Types pages), and players inside `about:blank`/`srcdoc` iframes are covered.
+- Fixed the YouTube button in the popup stopping after one failed click; popup polling no longer overlaps.
+- Removed the unused `capture-context.js` and a stale `manifest.json.bak` from the extension package; the Edge ZIP no longer contains tests or `package.json`.
+
+**Native host and downloads**
+- Fixed: the native host looked for `Fetchly.exe`, so it could never start Vexrin when it was not running. It now starts `Vexrin.exe`.
+- Security: browser cookies are no longer forwarded to other hosts when a download redirects (the .NET handler copied the Cookie header to every redirect target). Authorization is dropped on host changes as well.
+- The installer registers the native host as the installing user (not as an elevated administrator account); `register-native-host.ps1` accepts several extension IDs and verifies what it wrote.
+
+**Licensing and trial**
+- Fixed: deleting `trial.dat` started a new 49-day trial. The trial record is now kept in three places (data folder, HKCU, ProgramData); the oldest start date and latest "last seen" time win, and missing copies are repaired.
+- Fixed: clock rollback was only detected after the date changed, and rolling the clock back revived expired licenses. The latest time ever seen is now stored (written at most every 2 minutes) and used for every expiry check; licensed users are never locked for clock reasons.
+- Optional machine-bound keys (`--machine-id`); the Computer ID is shown in the License window. Existing unbound keys keep working.
+- Keys: signature verified before the payload is parsed; pasted keys with line breaks, quotes or labels are accepted; legacy `Fetchly` and new `Vexrin` products accepted; revoked-key list; clear messages (expired on a date, other computer, revoked); "days left" warning in the last 14 days; license file written atomically.
+- Trial day counter no longer shows "0 days" with a day left; evaluation is thread-safe.
+- Trial is now 40 days for new installations (daily check-in bonus days unchanged). Trials started before 0.9 keep their 49 days.
+- IDM-style free-updates window: keys can carry an "updates until" date (default 3 years for lifetime keys). Builds released after it ask for a renewal; the release date comes from `<ReleaseDate>` in `Directory.Build.props`.
+- License issuer: `--machine-id`, `--product`, `--updates-years` and `--verify`. `docs/LICENSING.md` rewritten (it described a 14-day trial; the code used 49 days plus streak bonuses).
+
+**New in 0.9**
+- Streamed video like IDM: players that use HLS/DASH or a `blob:` URL are downloaded from the page with yt-dlp (most video sites), from the page button, the right-click menu, "Find downloadable media" and the popup. A whole file the page already loaded is still preferred. The page's cookies are passed in a temporary cookie file limited to that site.
+- Already downloaded: adding a link whose finished file still exists asks to download again, skip, or cancel. Browser hand-offs are still downloaded, and the notification says "downloaded before".
+- Stalled connections no longer hang a download forever: 30 s without data (60 s for the first answer) counts as a dropped connection and is retried from where it stopped.
+
+- In-app updates: Vexrin checks its GitHub releases after start-up and once a day (Options can turn this off or check now), asks before downloading, verifies the installer's size and SHA-256, installs silently and starts again. "Skip this version" is remembered. The version is read from the installer name, so mislabelled release tags cannot cause an update loop.
+- Quality picker for any video page: the popup shows the qualities a video really has (now including 4K, 2K and 360p) with estimated sizes, for YouTube and for streamed video on other sites.
+- Refresh download address: when a link expires, give the download a new link (paste it, or click the link again in the browser within 10 minutes). The new link must be the same file (same size); the part already downloaded is kept.
+
+**Fixes from the 0.9 review**
+- Installer registers the browser host machine-wide; uninstall removes it whichever administrator account runs it.
+- Partial files go to `%LocalAppData%\Vexrin\Temp`; "Start with Windows" uses the name the uninstaller removes.
+- Everything users see says Vexrin (tray, license window, options, extension setup, store and privacy texts, website links).
+- The popup keeps one native-host process open instead of starting one every 2 seconds; license checks are cached for 5 seconds.
+- Every PR now builds the installer, portable zip and Edge package and runs a real native-host ping and registration test on Windows. Releases take their release date from the tagged commit.
+
+**Release**
+- One version (0.9) for the app, native host, extension manifest, installer, portable ZIP, Edge ZIP and artifact names (`Directory.Build.props` is the single source). Stale 1.x defaults removed.
+- `scripts/validate-release.mjs` checks versions, the `com.fetchly.nativehost` name and the extension ID; it runs in the build and release workflows together with the extension tests. The release workflow checks out the tag it releases and fails if the installer cannot be built.
 
 ## 0.8 — Browser-session download reliability
 - Preserve the browser's final download URL, referrer, MIME and transient session cookies when handing downloads to Fetchly.

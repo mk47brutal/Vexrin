@@ -50,6 +50,13 @@ try {
   throw "Invalid extension key: $($_.Exception.Message)"
 }
 
+# The extension, the app and the installer must ship the same release version.
+$appCsproj = Join-Path $PSScriptRoot '..\src\DownloadManager.App\DownloadManager.App.csproj'
+$appVersion = ([xml](Get-Content $appCsproj -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+if ($appVersion -and ([string]$manifest.version -ne [string]$appVersion)) {
+  throw "Extension manifest version $($manifest.version) does not match the app version $appVersion."
+}
+
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 $zip = Join-Path (Resolve-Path $OutputDirectory).Path "Vexrin-$($manifest.version)-edge-extension.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }
@@ -59,6 +66,10 @@ New-Item -ItemType Directory -Path $temp | Out-Null
 try {
   Copy-Item (Join-Path $sourcePath '*') $temp -Recurse -Force
   Remove-Item (Join-Path $temp 'extension-id.txt') -Force -ErrorAction SilentlyContinue
+  # Development-only files must not reach the store package.
+  Remove-Item (Join-Path $temp 'test') -Recurse -Force -ErrorAction SilentlyContinue
+  Remove-Item (Join-Path $temp 'package.json') -Force -ErrorAction SilentlyContinue
+  Get-ChildItem $temp -Recurse -File -Include '*.bak', '*.orig', '*.test.mjs' | Remove-Item -Force
   Compress-Archive -Path (Join-Path $temp '*') -DestinationPath $zip -CompressionLevel Optimal
 } finally {
   if (Test-Path $temp) { Remove-Item $temp -Recurse -Force }

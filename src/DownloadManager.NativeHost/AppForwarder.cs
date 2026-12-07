@@ -13,7 +13,7 @@ public sealed class AppForwarder
     public AppForwarder(string pipeName = IpcProtocol.PipeName, string? appPath = null)
     {
         _pipeName = pipeName;
-        _appPath = appPath ?? Path.Combine(AppContext.BaseDirectory, "Fetchly.exe");
+        _appPath = appPath ?? Path.Combine(AppContext.BaseDirectory, "Vexrin.exe");
     }
 
     public async Task<bool> IsAppRunningAsync(CancellationToken ct = default)
@@ -22,22 +22,22 @@ public sealed class AppForwarder
         return client is not null;
     }
 
-    /// <param name="launchIfNeeded">Start Fetchly.exe (next to this host) when it is not running; used only for add_download.</param>
-    public async Task<byte[]> ForwardAsync(byte[] request, string? id, bool launchIfNeeded, CancellationToken ct = default)
+    /// <param name="launchIfNeeded">Start Vexrin.exe (next to this host) when it is not running; used only for add_download.</param>
+    public async Task<byte[]> ForwardAsync(byte[] request, string? id, bool launchIfNeeded, CancellationToken ct = default, TimeSpan? replyTimeout = null)
     {
         var client = await TryConnectAsync(TimeSpan.FromMilliseconds(500), ct).ConfigureAwait(false);
         if (client is null && launchIfNeeded && TryLaunchApp())
             client = await TryConnectAsync(TimeSpan.FromSeconds(12), ct).ConfigureAwait(false);
 
         if (client is null)
-            return IpcResponse.Fail(id, "app_unavailable", "The Fetchly desktop app is not running.").ToBytes();
+            return IpcResponse.Fail(id, "app_unavailable", "The Vexrin desktop app is not running.").ToBytes();
 
         await using (client)
         {
             try
             {
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                timeout.CancelAfter(TimeSpan.FromSeconds(20));
+                timeout.CancelAfter(replyTimeout ?? TimeSpan.FromSeconds(20));
 
                 await IpcFraming.WriteFrameAsync(client, request, timeout.Token).ConfigureAwait(false);
                 var reply = await IpcFraming.ReadFrameAsync(client, IpcProtocol.MaxResponseBytes, timeout.Token).ConfigureAwait(false);

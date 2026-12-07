@@ -30,7 +30,7 @@ test('canonical URL drops everything except the video id', () => {
 });
 
 test('format ids match the desktop app and fall back to best', () => {
-  assert.deepEqual(YOUTUBE_FORMATS.map((f) => f.id), ['best', '1080', '720', '480', 'audio-mp3', 'audio-m4a']);
+  assert.deepEqual(YOUTUBE_FORMATS.map((f) => f.id), ['best', '2160', '1440', '1080', '720', '480', '360', 'audio-mp3', 'audio-m4a']);
   assert.equal(normalizeYouTubeFormat('720'), '720');
   assert.equal(normalizeYouTubeFormat('4k'), 'best');
   assert.equal(normalizeYouTubeFormat(undefined), 'best');

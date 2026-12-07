@@ -35,7 +35,7 @@ while (true)
     }
     catch (Exception ex)
     {
-        Console.Error.WriteLine($"Fetchly.NativeHost: {ex.GetType().Name}");
+        Console.Error.WriteLine($"Vexrin.NativeHost: {ex.GetType().Name}");
         reply = IpcResponse.Fail(null, "internal_error", "The host failed to process the message.").ToBytes();
     }
 

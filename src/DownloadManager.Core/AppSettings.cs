@@ -22,6 +22,10 @@ public sealed class AppSettings
     public bool AutoCategorize { get; set; } = true;
     /// <summary>YouTube downloads carry their title, chapters and cover art inside the file.</summary>
     public bool EmbedVideoExtras { get; set; } = true;
+    /// <summary>Look for a newer Vexrin on GitHub Releases (at start-up and once a day).</summary>
+    public bool CheckForUpdates { get; set; } = true;
+    /// <summary>A version the user chose to skip; it is not offered again automatically.</summary>
+    public string? SkippedUpdateVersion { get; set; }
 
     public AppSettings Normalized() => new()
     {
@@ -42,6 +46,8 @@ public sealed class AppSettings
         StartWithWindows = StartWithWindows,
         AutoCategorize = AutoCategorize,
         EmbedVideoExtras = EmbedVideoExtras,
+        CheckForUpdates = CheckForUpdates,
+        SkippedUpdateVersion = Version.TryParse(SkippedUpdateVersion, out var skipped) ? skipped.ToString() : null,
     };
 }
 

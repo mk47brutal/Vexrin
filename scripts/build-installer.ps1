@@ -6,7 +6,10 @@
   .\scripts\build-installer.ps1 -SkipBuild     # reuse the existing artifacts folder
 #>
 [CmdletBinding()]
-param([switch]$SkipBuild)
+param(
+    [switch]$SkipBuild,
+    [switch]$RequireInstaller   # fail instead of warning when Inno Setup is missing (used by the release workflow)
+)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -67,6 +70,7 @@ if ($iscc) {
     Write-Host "`nInstaller: $(Join-Path $outDir "Vexrin-Setup-$version.exe")" -ForegroundColor Green
 }
 else {
+    if ($RequireInstaller) { throw 'Inno Setup was not found; the release must include the installer.' }
     Write-Warning 'Inno Setup was not found, so only the portable zip was built. Install it from https://jrsoftware.org/isdl.php and run this script again.'
 }
 Write-Host "Portable : $zip" -ForegroundColor Green

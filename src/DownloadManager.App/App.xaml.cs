@@ -13,6 +13,7 @@ public partial class App : Application
     public static DownloadManagerService Manager { get; private set; } = null!;
     public static AppSettingsStore Settings { get; private set; } = null!;
     public static ToolManager Tools { get; private set; } = null!;
+    internal static UpdateService Updates { get; private set; } = null!;
     public static LicenseService License { get; private set; } = null!;
 
     /// <summary>True once the user chose Exit (or Windows is shutting down): the window may then really close.</summary>
@@ -64,9 +65,8 @@ public partial class App : Application
             var http = DownloadHttpClientFactory.Create();
             Tools = new ToolManager(http, Path.Combine(DataDir, "tools"));
             // Plain files use the HTTP engine; YouTube links go to yt-dlp.
-            var engine = new RoutingDownloadEngine(
-                new HttpDownloadEngine(http, engineOptions, limiter),
-                new YtDlpEngine(Tools, engineOptions, limiter));
+            var mediaEngine = new YtDlpEngine(Tools, engineOptions, limiter);
+            var engine = new RoutingDownloadEngine(new HttpDownloadEngine(http, engineOptions, limiter), mediaEngine);
             Manager = new DownloadManagerService(repo, engine, managerOptions, license: License);
 
             // Settings must be applied before downloads resume, so the first transfers already use them.
@@ -79,9 +79,14 @@ public partial class App : Application
             _scheduler.Start();
 
             // Browser integration: the native host talks to this pipe (current user only).
-            var handler = new IpcCommandHandler(Manager, managerOptions, OpenFolderAsync, license: License);
+            var handler = new IpcCommandHandler(Manager, managerOptions, OpenFolderAsync, license: License,
+                probeMedia: (probe, ct) => mediaEngine.ProbeAsync(
+                    probe.Url.AbsoluteUri, probe.CookieHeader, probe.UserAgent, probe.Referrer, ct));
             _ipc = new IpcPipeServer(handler);
             _ipc.Start();
+
+            Updates = new UpdateService(http, DataDir);
+            Updates.Start();
 
             // Keep the persisted settings model backward-compatible, while making the new default visual style dark purple.
             var startupTheme = Settings.Current.Theme == "Light" ? "Light" : "Dark";

@@ -14,18 +14,42 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: "10.0.x"
+      - name: Release consistency (versions, host name, extension ID)
+        run: node scripts/validate-release.mjs
+      - name: Extension tests
+        shell: pwsh
+        working-directory: src/DownloadManager.Extension
+        run: |
+          node --test (Get-ChildItem test -Filter *.test.mjs | ForEach-Object { "test/$($_.Name)" })
+          if ($LASTEXITCODE -ne 0) { throw 'Extension tests failed.' }
       - name: Restore
         run: dotnet restore Fetchly.slnx
       - name: Build
         run: dotnet build Fetchly.slnx --configuration Release --no-restore
       - name: Test
         run: dotnet test tests/DownloadManager.Tests/DownloadManager.Tests.csproj --configuration Release --no-build
-      - name: Publish Fetchly
-        run: dotnet publish src/DownloadManager.App/DownloadManager.App.csproj --configuration Release --runtime win-x64 --self-contained true --output artifacts/Fetchly
-      - name: Publish Native Host
-        run: dotnet publish src/DownloadManager.NativeHost/DownloadManager.NativeHost.csproj --configuration Release --runtime win-x64 --self-contained true --output artifacts/Fetchly
-      - name: Upload Windows build
+
+      # Build exactly what a release ships, so installer and packaging problems show up on every PR, not on release day.
+      - name: Ensure Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") |
+            Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup could not be installed.' }
+          }
+      - name: Build installer, portable zip and Edge package
+        shell: pwsh
+        run: |
+          .\scripts\build-installer.ps1 -RequireInstaller
+          .\scripts\package-edge-extension.ps1
+          Get-ChildItem artifacts\installer | Select-Object Name, Length
+      - name: Native host smoke test (ping + registration)
+        shell: pwsh
+        run: .\scripts\smoke-native-host.ps1
+      - name: Upload packages
         uses: actions/upload-artifact@v5
         with:
-          name: Fetchly-win-x64
-          path: artifacts/Fetchly
+          name: Vexrin-packages
+          path: artifacts/installer

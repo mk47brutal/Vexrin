@@ -17,7 +17,7 @@ internal sealed class FinishActionWindow : Window
         _what = what;
         _left = seconds;
 
-        Title = "Fetchly";
+        Title = "Vexrin";
         Width = 400;
         SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.NoResize;

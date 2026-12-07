@@ -3,7 +3,6 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>Vexrin.NativeHost</AssemblyName>
     <RootNamespace>DownloadManager.NativeHost</RootNamespace>
-    <Version>1.3.0</Version>
     <Product>Vexrin</Product>
     <Company>Vexrin</Company>
     <Copyright>Copyright © 2026 Vexrin</Copyright>

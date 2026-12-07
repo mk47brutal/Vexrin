@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a reproducible Fetchly problem
+about: Report a reproducible Vexrin problem
 title: "[Bug] "
 labels: bug
 ---
@@ -17,7 +17,7 @@ labels: bug
 ## Actual behavior
 
 ## Environment
-- Fetchly version:
+- Vexrin version:
 - Windows version:
 - Browser / extension version, if relevant:
 

@@ -5,7 +5,9 @@ namespace DownloadManager.NativeHost;
 /// <summary>Validates one browser message and produces the reply bytes. Contains no I/O of its own besides forwarding.</summary>
 public sealed class HostMessageProcessor
 {
-    public const string HostVersion = "1.2.0";
+    /// <summary>Release version of this build (kept in Directory.Build.props), e.g. "0.9".</summary>
+    public static readonly string HostVersion =
+        typeof(HostMessageProcessor).Assembly.GetName().Version?.ToString(2) ?? "0.9";
     private readonly AppForwarder _forwarder;
 
     public HostMessageProcessor(AppForwarder forwarder) => _forwarder = forwarder;
@@ -20,6 +22,10 @@ public sealed class HostMessageProcessor
             !IpcParser.TryGetAddDownload(request.Payload, out _, out var addError))
             return IpcResponse.Fail(id, addError).ToBytes();
 
+        if (request.Command == "probe_media" &&
+            !IpcParser.TryGetProbeMedia(request.Payload, out _, out var probeError))
+            return IpcResponse.Fail(id, probeError).ToBytes();
+
         if (request.Command is "pause_download" or "resume_download" or "cancel_download" &&
             !IpcParser.TryGetId(request.Payload, out _, out var idError))
             return IpcResponse.Fail(id, idError).ToBytes();
@@ -30,7 +36,7 @@ public sealed class HostMessageProcessor
             return IpcResponse.Success(id, new
             {
                 pong = true,
-                host = "Fetchly.NativeHost",
+                host = "Vexrin.NativeHost",
                 hostVersion = HostVersion,
                 protocol = IpcProtocol.Version,
                 appConnected = connected,
@@ -38,7 +44,9 @@ public sealed class HostMessageProcessor
         }
 
         var reply = await _forwarder
-            .ForwardAsync(message, id, launchIfNeeded: request.Command == "add_download", ct)
+            .ForwardAsync(message, id, launchIfNeeded: request.Command is "add_download" or "probe_media", ct,
+                // yt-dlp may take a while to read a video page; everything else answers at once.
+                replyTimeout: request.Command == "probe_media" ? TimeSpan.FromSeconds(90) : null)
             .ConfigureAwait(false);
 
         return reply.Length <= IpcProtocol.MaxResponseBytes

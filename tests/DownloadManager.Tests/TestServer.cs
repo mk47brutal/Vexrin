@@ -7,13 +7,14 @@ namespace DownloadManager.Tests;
 /// <summary>
 /// Local HTTP server used by integration tests. Simulates range support (open and closed ranges), validators
 /// (ETag/Last-Modified), If-Range, redirects, 404s, slow transfers, one-shot mid-transfer connection drops,
-/// injected HTTP failures (with Retry-After) and servers that report wrong Content-Range values.
+/// injected HTTP failures (with Retry-After), servers that stall mid-transfer, and servers that report wrong Content-Range values.
 /// Routes: /file.bin, /redirect (302 to /file.bin), /missing (404).
 /// </summary>
 public sealed class TestServer : IDisposable
 {
     private readonly HttpListener _listener = new();
     private readonly object _lock = new();
+    private readonly CancellationTokenSource _cts = new();
     private int _fileRequests;
 
     public Uri BaseUri { get; }
@@ -23,6 +24,11 @@ public sealed class TestServer : IDisposable
     public DateTimeOffset LastModified { get; set; } = new(2024, 1, 1, 0, 0, 0, TimeSpan.Zero);
     public string? ContentDisposition { get; set; }
     public int ChunkDelayMs { get; set; }
+    /// <summary>When >= 0: after this many body bytes the server stops sending (without closing) for StallMs, then drops the connection.</summary>
+    public int StallAfterBytes { get; set; } = -1;
+    public int StallMs { get; set; } = 60_000;
+    /// <summary>How many responses stall before the server behaves again.</summary>
+    public int StallTimes { get; set; } = 1;
     /// <summary>When >= 0, response bodies are aborted after this many bytes; resets to -1 as soon as one request trips it.</summary>
     public int FailAfterBytes { get; set; } = -1;
     /// <summary>The next <see cref="FailStatusTimes"/> file requests (after skipping <see cref="FailStatusSkip"/>) get this status.</summary>
@@ -183,9 +189,25 @@ public sealed class TestServer : IDisposable
         var pos = (int)start;
         var stop = (int)end + 1;
         var sent = 0;
+        int stallAfter;
+        lock (_lock)
+        {
+            // Only bodies longer than the stall point can stall (so a 1-byte range probe does not use it up).
+            stallAfter = StallTimes > 0 && StallAfterBytes >= 0 && end - start + 1 > StallAfterBytes ? StallAfterBytes : -1;
+            if (stallAfter >= 0) StallTimes--;
+        }
+
         while (pos < stop)
         {
+            if (stallAfter >= 0 && sent >= stallAfter)
+            {
+                await stream.FlushAsync();
+                try { await Task.Delay(StallMs, _cts.Token); } catch (OperationCanceledException) { }
+                res.Abort();
+                return;
+            }
             var n = Math.Min(16 * 1024, stop - pos);
+            if (stallAfter >= 0) n = Math.Min(n, Math.Max(1, stallAfter - sent));
             if (failAfter >= 0 && sent + n > failAfter)
             {
                 n = failAfter - sent;
@@ -226,6 +248,7 @@ public sealed class TestServer : IDisposable
 
     public void Dispose()
     {
+        _cts.Cancel();
         try { _listener.Stop(); _listener.Close(); } catch { }
     }
 }

@@ -1,4 +1,4 @@
-// Pure functions deciding whether a browser download should be handed to Fetchly.
+// Pure functions deciding whether a browser download should be handed to Vexrin.
 // No chrome.* access here so they can be unit-tested with Node.
 //
 // The detector intentionally scores evidence instead of rejecting a download solely because
@@ -43,13 +43,21 @@ const DOWNLOAD_EXT = new Set([
   'wmv', 'xls', 'xlsx', 'xml', 'xz', 'zip', 'zst',
 ]);
 
+/** Minimum evidence score (see scoreDownload) before a browser download is handed to Vexrin. */
+const INTERCEPT_THRESHOLD = 30;
+
 const WEB_EXT = new Set(['html', 'htm', 'php', 'asp', 'aspx', 'jsp', 'cfm']);
+
+/** Extension (lowercase, no dot) of a plain file name such as "setup.exe"; '' when there is none. */
+function fileNameExtension(name) {
+  if (typeof name !== 'string') return '';
+  const m = /\.([a-z0-9]{1,12})$/i.exec(name.trim());
+  return m?.[1]?.toLowerCase() ?? '';
+}
 
 function urlPathExtension(value) {
   try {
-    const path = new URL(value).pathname;
-    const m = /\.([a-z0-9]{1,12})$/i.exec(path);
-    return m?.[1]?.toLowerCase() ?? '';
+    return fileNameExtension(new URL(value).pathname);
   } catch {
     return '';
   }
@@ -73,16 +81,18 @@ function headerValue(headers, name) {
 
 export function parseContentDisposition(value) {
   if (typeof value !== 'string' || !value) return {};
-  const star = /(?:^|;)\s*filename\*=\s*(?:UTF-8''|)([^;]+)/i.exec(value);
+  // "attachment" is the disposition type (first token); a file named attachment.pdf is not one.
+  const attachment = /^\s*attachment\s*(?:;|$)/i.test(value);
+
+  // RFC 5987: filename*=UTF-8'en'%E2%82%AC.txt (charset'language'value). Preferred over plain filename=.
+  const star = /(?:^|;)\s*filename\*\s*=\s*(?:[^';]*'[^';]*')?([^;]+)/i.exec(value);
   const plain = /(?:^|;)\s*filename\s*=\s*(?:"([^"]+)"|([^;]+))/i.exec(value);
-  const raw = star?.[1] ?? plain?.[1] ?? plain?.[2];
-  if (!raw) return {};
-  try {
-    const decoded = decodeURIComponent(raw.trim());
-    return { attachment: /attachment/i.test(value), fileName: browserFileName(decoded) };
-  } catch {
-    return { attachment: /attachment/i.test(value), fileName: browserFileName(raw.trim()) };
-  }
+  const raw = (star?.[1] ?? plain?.[1] ?? plain?.[2])?.trim();
+  if (!raw) return attachment ? { attachment } : {};
+
+  let decoded = raw;
+  try { decoded = decodeURIComponent(raw); } catch { /* keep the raw text */ }
+  return { attachment, fileName: browserFileName(decoded) };
 }
 
 function responseHintScore(hint) {
@@ -105,8 +115,10 @@ export function scoreDownload(item, responseHint = undefined) {
   const url = item?.finalUrl || item?.url || '';
   const original = item?.url || '';
   const mime = String(item?.mime || responseHint?.mime || '').split(';')[0].trim().toLowerCase();
-  const fileName = browserFileName(item?.filename) || responseHint?.fileName;
-  const ext = urlPathExtension(fileName || url);
+  // The server's Content-Disposition name is what the publisher intended; the browser's local name may carry
+  // a " (1)" uniquifier or be a generic fallback such as "get".
+  const fileName = responseHint?.fileName || browserFileName(item?.filename);
+  const ext = fileNameExtension(fileName) || urlPathExtension(url);
   let score = 0;
   const reasons = [];
 
@@ -179,8 +191,14 @@ export function evaluateDownload(item, settings, responseHint = undefined) {
     }
   }
 
+  // Chrome does not say how a download was requested. A POST (form export, report generator) cannot be replayed
+  // as a plain GET by another process, so it must stay with the browser.
+  const method = String(responseHint?.method ?? '').toUpperCase();
+  if (method && method !== 'GET') return { intercept: false, reason: 'non-get-request' };
+
   const disposition = parseContentDisposition(responseHint?.contentDisposition);
-  const hint = responseHint ? { ...responseHint, ...disposition } : disposition.fileName ? disposition : undefined;
+  const hasDisposition = disposition.attachment || disposition.fileName;
+  const hint = responseHint ? { ...responseHint, ...disposition } : hasDisposition ? disposition : undefined;
   const scored = scoreDownload(item, hint);
   const minBytes = settings.minSizeMB * 1024 * 1024;
 
@@ -190,8 +208,7 @@ export function evaluateDownload(item, settings, responseHint = undefined) {
 
   // Strong server evidence (attachment) can override an otherwise HTML-looking landing response.
   // Otherwise require multiple independent signals before taking over a navigation.
-  const threshold = hint?.attachment ? 30 : 30;
-  if (scored.score < threshold) {
+  if (scored.score < INTERCEPT_THRESHOLD) {
     return { intercept: false, reason: 'low-confidence', score: scored.score, signals: scored.reasons };
   }
 

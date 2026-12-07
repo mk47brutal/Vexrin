@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Installs prerequisites (.NET 10 SDK), then restores, builds and tests Fetchly.
+  Installs prerequisites (.NET 10 SDK), then restores, builds and tests Vexrin.
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1
   .\scripts\setup.ps1 -SkipTests
@@ -20,7 +20,7 @@ $ErrorActionPreference = 'Stop'
 
 function Step($text) { Write-Host "`n==> $text" -ForegroundColor Cyan }
 
-# --- Locate the project, extracting Fetchly-stage1*.zip next to this script if needed ---
+# --- Locate the project, extracting Vexrin-stage1*.zip next to this script if needed ---
 if ($PSScriptRoot) { $scriptDir = $PSScriptRoot }
 elseif ($MyInvocation.MyCommand.Path) { $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path }
 else { $scriptDir = (Get-Location).Path }
@@ -34,15 +34,15 @@ function Find-UpwardSolution([string]$start) {
     return $null
 }
 
-function Expand-FetchlyZip {
+function Expand-VexrinZip {
     $searchDirs = @($scriptDir, (Get-Location).Path) | Select-Object -Unique
     $zip = $searchDirs |
-        ForEach-Object { Get-ChildItem -Path $_ -Filter 'Fetchly-stage1*.zip' -ErrorAction SilentlyContinue } |
+        ForEach-Object { Get-ChildItem -Path $_ -Filter 'Vexrin-stage1*.zip' -ErrorAction SilentlyContinue } |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1
     if (-not $zip) { return $null }
 
     $target  = $zip.DirectoryName
-    $root    = Join-Path $target 'Fetchly'
+    $root    = Join-Path $target 'Vexrin'
     $stamp   = Join-Path $root '.extracted-from'
     $current = "$($zip.Name)|$($zip.LastWriteTimeUtc.Ticks)"
 
@@ -64,10 +64,10 @@ function Expand-FetchlyZip {
 $projectRoot = $null
 if ($RepoRoot) { $projectRoot = Find-UpwardSolution $RepoRoot }
 if (-not $projectRoot) { $projectRoot = Find-UpwardSolution $scriptDir }
-if (-not $projectRoot) { $projectRoot = Expand-FetchlyZip }
+if (-not $projectRoot) { $projectRoot = Expand-VexrinZip }
 if (-not $projectRoot) { $projectRoot = Find-UpwardSolution (Get-Location).Path }
 if (-not $projectRoot) {
-    throw "Could not find Fetchly.slnx or a Fetchly-stage1*.zip. Put this script next to the zip, or pass -RepoRoot C:\path\to\Fetchly."
+    throw "Could not find Fetchly.slnx or a Vexrin-stage1*.zip. Put this script next to the zip, or pass -RepoRoot C:\path\to\Vexrin."
 }
 $solution = Join-Path $projectRoot 'Fetchly.slnx'
 Write-Host "Project: $projectRoot"
@@ -124,9 +124,9 @@ try {
     & dotnet build $solution -c $Configuration --no-restore
     if ($LASTEXITCODE -ne 0) { throw 'build failed' }
 
-    $exePath = Join-Path $projectRoot 'artifacts\Fetchly.exe'
+    $exePath = Join-Path $projectRoot 'artifacts\Vexrin.exe'
     if (-not $NoExe) {
-        Step 'Publishing Fetchly.exe (self-contained, single file)'
+        Step 'Publishing Vexrin.exe (self-contained, single file)'
         & (Join-Path $projectRoot 'scripts\build-exe.ps1')
     }
 

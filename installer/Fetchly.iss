@@ -1,6 +1,6 @@
 ; Inno Setup script for Vexrin. Build with scripts\build-installer.ps1.
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "0.9"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\artifacts"
@@ -53,18 +53,29 @@ Name: "{group}\Uninstall Vexrin"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\Vexrin"; Filename: "{app}\Vexrin.exe"; Tasks: desktopicon
 
 [Run]
+; Remove the per-user registration written by installers before 0.9 (as the user who is installing), then register
+; the native host machine-wide (HKLM, manifest in {app}). Machine scope works for every Windows account, and the
+; uninstaller can remove it whichever administrator account confirms the uninstall.
 Filename: "powershell.exe"; \
-  Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\register-native-host.ps1"""; \
+  Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\register-native-host.ps1"" -Scope User -Uninstall"; \
+  Flags: runhidden runasoriginaluser; StatusMsg: "Connecting Vexrin to Chrome, Edge and Brave..."
+Filename: "powershell.exe"; \
+  Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\register-native-host.ps1"" -Scope Machine -HostPath ""{app}\Vexrin.NativeHost.exe"""; \
   Flags: runhidden; StatusMsg: "Connecting Vexrin to Chrome, Edge and Brave..."
 Filename: "powershell.exe"; \
   Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\setup-browser-extension.ps1"" -ExtensionPath ""{app}\extension"""; \
   Flags: postinstall; Tasks: browserintegration; StatusMsg: "Opening browser extension setup..."
 Filename: "{app}\Vexrin.exe"; Description: "Launch Vexrin"; Flags: nowait postinstall skipifsilent
+; In-app updates run this installer with /SILENT /RELAUNCH=1: start Vexrin again (as the user, not elevated) afterwards.
+Filename: "{app}\Vexrin.exe"; Parameters: "--minimized"; Flags: nowait runasoriginaluser; Check: ShouldRelaunch
 
 [UninstallRun]
 Filename: "powershell.exe"; \
-  Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\register-native-host.ps1"" -Uninstall"; \
+  Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\register-native-host.ps1"" -Scope Machine -HostPath ""{app}\Vexrin.NativeHost.exe"" -Uninstall"; \
   Flags: runhidden; RunOnceId: "UnregisterNativeHost"
+
+[UninstallDelete]
+Type: files; Name: "{app}\com.fetchly.nativehost.json"
 
 [Code]
 procedure StopVexrin();
@@ -75,8 +86,34 @@ begin
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM Vexrin.NativeHost.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
 
-function PrepareToInstall(var NeedsRestart: Boolean): String;
+function IsVexrinRunning(): Boolean;
+var
+  ResultCode: Integer;
 begin
+  // find.exe exits with 0 when tasklist listed the process.
+  Result := Exec(ExpandConstant('{cmd}'), '/C tasklist /FI "IMAGENAME eq Vexrin.exe" /NH | find /I "Vexrin.exe" >NUL',
+    '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
+end;
+
+function ShouldRelaunch(): Boolean;
+begin
+  Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Waited: Integer;
+begin
+  // An in-app update closes Vexrin itself (pausing and saving its downloads): give it time before forcing it.
+  if ShouldRelaunch() then
+  begin
+    Waited := 0;
+    while IsVexrinRunning() and (Waited < 20) do
+    begin
+      Sleep(1000);
+      Waited := Waited + 1;
+    end;
+  end;
   StopVexrin();
   Result := '';
 end;

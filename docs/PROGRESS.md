@@ -1,4 +1,4 @@
-# Fetchly — progress checklist
+# Vexrin — progress checklist
 
 Legend: [x] written + has tests (verify with `dotnet test` on Windows) · [~] written, not yet covered by tests · [ ] not started
 
@@ -20,7 +20,7 @@ Legend: [x] written + has tests (verify with `dotnet test` on Windows) · [~] wr
 ## Stage 4 (minimal) — desktop app + exe
 - [~] WPF window wired to the real manager: add URL (box, Enter, drag-and-drop), list with live progress/speed/ETA,
       search, resume/pause/stop/restart/delete, open file/folder, copy URL, executable-open warning, status bar
-- [~] `scripts/build-exe.ps1` publishes a self-contained single-file `artifacts/Fetchly.exe`
+- [~] `scripts/build-exe.ps1` publishes a self-contained single-file `artifacts/Vexrin.exe`
 - [ ] Not yet: categories/queue sidebar, options page, scheduler, dark theme, tray, notifications, keyboard shortcut set
 
 ## Stage 5-6 — extension, native host, integration

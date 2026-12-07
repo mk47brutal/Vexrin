@@ -3,9 +3,12 @@
 
 export const YOUTUBE_FORMATS = Object.freeze([
   { id: 'best', label: 'Best quality (video + audio)' },
+  { id: '2160', label: '2160p (4K) video' },
+  { id: '1440', label: '1440p (2K) video' },
   { id: '1080', label: '1080p video' },
   { id: '720', label: '720p video' },
   { id: '480', label: '480p video' },
+  { id: '360', label: '360p video' },
   { id: 'audio-mp3', label: 'Audio only (MP3)' },
   { id: 'audio-m4a', label: 'Audio only (M4A, original quality)' },
 ]);

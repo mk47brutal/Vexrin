@@ -5,7 +5,7 @@ using Microsoft.Win32;
 namespace DownloadManager.UI;
 
 /// <summary>
-/// Fetchly's visual tokens. The UI intentionally uses a restrained desktop-app look:
+/// Vexrin's visual tokens. The UI intentionally uses a restrained desktop-app look:
 /// deep graphite surfaces, one purple accent, compact spacing and minimal decoration.
 /// </summary>
 internal static class Theme

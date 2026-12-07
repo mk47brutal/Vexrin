@@ -21,7 +21,7 @@ public static class IpcProtocol
     public static readonly IReadOnlySet<string> Commands = new HashSet<string>(StringComparer.Ordinal)
     {
         "ping", "get_status", "add_download", "pause_download", "resume_download",
-        "cancel_download", "get_recent_downloads", "open_downloads_folder",
+        "cancel_download", "get_recent_downloads", "open_downloads_folder", "probe_media",
     };
 
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)

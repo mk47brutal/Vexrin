@@ -1,8 +1,10 @@
-// Fetchly integration - MV3 service worker.
+// Vexrin integration - MV3 service worker.
 // Event listeners must be registered synchronously at the top level so the worker can be woken by them.
-import { loadSettings } from './lib/settings.js';
-import { evaluateDownload, uniqueHttpUrls, isStreamingManifest, isHttpUrl } from './lib/eligibility.js';
+import { loadSettings, saveSettings } from './lib/settings.js';
+import { uniqueHttpUrls, isStreamingManifest, isHttpUrl } from './lib/eligibility.js';
 import { sendCommand, describeError } from './lib/native.js';
+import { buildBrowserContext } from './lib/context.js';
+import { createInterceptor } from './lib/interceptor.js';
 import { classifyResponse, pickBest } from './lib/media-sniffer.js';
 import { record, clear, getCaptures } from './lib/captures.js';
 import { collectMediaOnPage, collectSelectedLinks, collectDownloadLinksOnPage } from './lib/page-scan.js';
@@ -24,18 +26,18 @@ function notify(title, message) {
 
 function createMenus() {
   chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: MENU.link, title: 'Download link with Fetchly', contexts: ['link'] });
-    chrome.contextMenus.create({ id: MENU.media, title: 'Download media with Fetchly', contexts: ['video', 'audio'] });
-    chrome.contextMenus.create({ id: MENU.selection, title: 'Download links in selection with Fetchly', contexts: ['selection'] });
+    chrome.contextMenus.create({ id: MENU.link, title: 'Download link with Vexrin', contexts: ['link'] });
+    chrome.contextMenus.create({ id: MENU.media, title: 'Download media with Vexrin', contexts: ['video', 'audio'] });
+    chrome.contextMenus.create({ id: MENU.selection, title: 'Download links in selection with Vexrin', contexts: ['selection'] });
     chrome.contextMenus.create({ id: MENU.page, title: 'Find downloadable media on this page', contexts: ['page'] });
     chrome.contextMenus.create({ id: MENU.pageLinks, title: 'Find downloadable links on this page', contexts: ['page'] });
 
     chrome.contextMenus.create({
-      id: MENU.ytPage, title: 'Download this YouTube video with Fetchly', contexts: ['page'],
+      id: MENU.ytPage, title: 'Download this YouTube video with Vexrin', contexts: ['page'],
       documentUrlPatterns: [...YOUTUBE_URL_PATTERNS],
     });
     chrome.contextMenus.create({
-      id: MENU.ytLink, title: 'Download YouTube video with Fetchly', contexts: ['link'],
+      id: MENU.ytLink, title: 'Download YouTube video with Vexrin', contexts: ['link'],
       targetUrlPatterns: [...YOUTUBE_URL_PATTERNS],
     });
     for (const [parentId, contexts] of [[MENU.ytPage, ['page']], [MENU.ytLink, ['link']]]) {
@@ -46,19 +48,36 @@ function createMenus() {
   });
 }
 
-chrome.runtime.onInstalled.addListener((details) => {
+/**
+ * The integration switch is opt-in, but an extension whose buttons never appear until the user finds a switch
+ * feels broken. If the user has never saved settings and the Vexrin app answers the native host, turn it on.
+ * A deliberate "off" stays off: settings are only written when none exist yet.
+ */
+async function enableWhenVexrinIsInstalled() {
+  try {
+    const { settings } = await chrome.storage.local.get('settings');
+    if (settings) return false;
+    const reply = await sendCommand('ping');
+    if (!reply.ok) return false;
+    await saveSettings({ enabled: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+chrome.runtime.onInstalled.addListener(async (details) => {
   createMenus();
-  if (details.reason === 'install') chrome.runtime.openOptionsPage();
+  const enabled = await enableWhenVexrinIsInstalled();
+  if (details.reason === 'install' && !enabled) chrome.runtime.openOptionsPage();
 });
 
 // ---------------------------------------------------------------------------
 // Intelligent browser-download interception
 // ---------------------------------------------------------------------------
 // Recent response metadata lets the detector see server evidence that is not present on
-// chrome.downloads.DownloadItem, especially Content-Disposition and the final MIME type.
+// chrome.downloads.DownloadItem: Content-Disposition, the final MIME type and the request method.
 const responseHints = new Map();
-const handledDownloads = new Set();
-const pendingDownloads = new Map();
 const MAX_RESPONSE_HINTS = 800;
 const RESPONSE_HINT_TTL_MS = 60_000;
 
@@ -67,15 +86,15 @@ function headerValue(headers, name) {
   return (headers ?? []).find((h) => String(h?.name ?? '').toLowerCase() === wanted)?.value ?? '';
 }
 
-function rememberResponse(url, headers) {
+function rememberResponse(details) {
+  const { url, responseHeaders: headers } = details;
   if (!isHttpUrl(url)) return;
-  const contentType = headerValue(headers, 'content-type');
-  const contentDisposition = headerValue(headers, 'content-disposition');
   const contentLength = Number(headerValue(headers, 'content-length'));
   responseHints.set(url, {
-    mime: contentType,
-    contentDisposition,
+    mime: headerValue(headers, 'content-type'),
+    contentDisposition: headerValue(headers, 'content-disposition'),
     size: Number.isFinite(contentLength) && contentLength > 0 ? contentLength : -1,
+    method: details.method,
     seenAt: Date.now(),
   });
 
@@ -98,117 +117,36 @@ function getResponseHint(url) {
 }
 
 chrome.webRequest.onHeadersReceived.addListener(
-  (details) => rememberResponse(details.url, details.responseHeaders),
+  rememberResponse,
   { urls: ['http://*/*', 'https://*/*'], types: ['main_frame', 'sub_frame', 'xmlhttprequest', 'other', 'media'] },
   ['responseHeaders'],
 );
 
 chrome.webRequest.onBeforeRedirect.addListener(
-  (details) => {
-    // Keep the redirecting response metadata attached to the original URL as well.
-    // This helps signed-download chains where the browser changes URL before onCreated.
-    rememberResponse(details.url, details.responseHeaders);
-  },
+  // Keep the redirecting response's metadata attached to the original URL as well, so signed-download chains
+  // that change URL before downloads.onCreated can still be recognised.
+  rememberResponse,
   { urls: ['http://*/*', 'https://*/*'], types: ['main_frame', 'sub_frame', 'xmlhttprequest', 'other'] },
   ['responseHeaders'],
 );
 
-async function getBrowserCookieHeader(url) {
-  if (!isHttpUrl(url) || !chrome.cookies?.getAll) return undefined;
-  try {
-    const cookies = await chrome.cookies.getAll({ url });
-    if (!cookies.length) return undefined;
-    const header = cookies
-      .filter((c) => c?.name && typeof c.value === 'string')
-      .map((c) => `${c.name}=${c.value}`)
-      .join('; ');
-    return header ? header.slice(0, 16384) : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-async function interceptBrowserDownload(item) {
-  if (!item || handledDownloads.has(item.id)) return;
-  const settings = await loadSettings();
-  const hint = getResponseHint(item.finalUrl) ?? getResponseHint(item.url);
-  const verdict = evaluateDownload(item, settings, hint);
-  if (!verdict.intercept) return;
-
-  handledDownloads.add(item.id);
-  pendingDownloads.delete(item.id);
-
-  const cookieUrl = verdict.url;
-  const cookieHeader = await getBrowserCookieHeader(cookieUrl);
-  const result = await sendCommand('add_download', {
-    url: verdict.url,
-    source: 'browser',
-    ...(verdict.referrer ? { referrer: verdict.referrer } : {}),
-    ...(verdict.fileName ? { fileName: verdict.fileName } : {}),
-    ...(cookieHeader ? { cookieHeader } : {}),
-    ...(navigator.userAgent ? { userAgent: navigator.userAgent } : {}),
-    ...(item.mime ? { mime: item.mime } : {}),
-  });
-
-  if (result.ok) {
-    // Keep the browser download alive until Fetchly has accepted the request.
-    // If the native host/app is unavailable, the original browser transfer is untouched.
-    try {
-      await chrome.downloads.cancel(item.id);
-      await chrome.downloads.erase({ id: item.id });
-    } catch {
-      // The browser may have completed/cancelled it between evaluation and cancellation.
-    }
-    if (settings.notifyOnSend) {
-      notify(
-        result.data.duplicate ? 'Already in Fetchly' : 'Sent to Fetchly',
-        result.data.fileName || verdict.fileName || 'Download added',
-      );
-    }
-    return;
-  }
-
-  handledDownloads.delete(item.id);
-  if (settings.fallbackToBrowser) {
-    notify('Fetchly unavailable - continuing in the browser', describeError(result.error));
-  } else {
-    try { await chrome.downloads.cancel(item.id); } catch { /* browser may already be done */ }
-    notify('Download not started', describeError(result.error));
-  }
-}
-
-function scheduleRecheck(itemId) {
-  if (pendingDownloads.has(itemId) || handledDownloads.has(itemId)) return;
-  const timer = setTimeout(async () => {
-    pendingDownloads.delete(itemId);
-    try {
-      const [item] = await chrome.downloads.search({ id: itemId });
-      if (item) await interceptBrowserDownload(item);
-    } catch { /* download may have disappeared */ }
-  }, 350);
-  pendingDownloads.set(itemId, timer);
-}
-
-chrome.downloads.onCreated.addListener((item) => {
-  // Evaluate immediately for obvious attachments, then re-check after the browser resolves
-  // filename/finalUrl/MIME metadata. This catches signed URLs without stealing ordinary pages.
-  interceptBrowserDownload(item);
-  scheduleRecheck(item.id);
+const interceptor = createInterceptor({
+  downloads: chrome.downloads,
+  loadSettings,
+  getHint: (item) => getResponseHint(item.finalUrl) ?? getResponseHint(item.url),
+  buildContext: (url, referrer) => buildBrowserContext(url, referrer),
+  send: sendCommand,
+  notify,
+  describeError,
+  storage: chrome.storage.session,
 });
 
-chrome.downloads.onChanged.addListener((delta) => {
-  if (handledDownloads.has(delta.id)) return;
-  if (delta.finalUrl || delta.filename || delta.mime || delta.fileSize || delta.state) {
-    scheduleRecheck(delta.id);
-  }
-});
-
-chrome.downloads.onErased.addListener((id) => {
-  handledDownloads.delete(id);
-  const timer = pendingDownloads.get(id);
-  if (timer) clearTimeout(timer);
-  pendingDownloads.delete(id);
-});
+// Evaluate immediately for obvious attachments, then re-check once the browser has resolved the file name,
+// final URL and MIME type (catches signed URLs without taking over ordinary pages).
+// The browser's own download is only cancelled after Vexrin has accepted it - see lib/interceptor.js.
+chrome.downloads.onCreated.addListener((item) => { interceptor.onCreated(item); });
+chrome.downloads.onChanged.addListener((delta) => { interceptor.onChanged(delta); });
+chrome.downloads.onErased.addListener((id) => { interceptor.onErased(id); });
 
 // ---------------------------------------------------------------------------
 // Video / audio detection (network responses seen per tab)
@@ -249,49 +187,57 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   return true;
 });
 
-async function handlePageButton(msg, sender) {
-  const settings = await loadSettings();
-  if (!settings.enabled) return { ok: false, message: 'Fetchly integration is off.' };
-
-  if (msg.kind !== 'image') {
-    const pageUrl = [msg.pageUrl, sender.tab?.url].find((u) => isYouTubeVideoUrl(u));
-    if (pageUrl) {
-      const r = await sendYouTube(pageUrl, settings.youtubeFormat, 'page-button');
-      return { ok: r.ok, message: r.message };
-    }
-  }
-
-  let url = isHttpUrl(msg.url) ? msg.url : '';
-  if (!url || isStreamingManifest(url)) {
-    const kind = msg.kind === 'image' ? undefined : 'video';
-    const best = kind ? pickBest((await getCaptures(sender.tab?.id)).items, kind) ?? pickBest((await getCaptures(sender.tab?.id)).items, 'audio') : undefined;
-    if (!best) {
-      return { ok: false, message: msg.kind === 'image'
-        ? 'This image has no downloadable address.'
-        : 'No video file found. Play it for a few seconds and try again (streams/DRM cannot be saved).' };
-    }
-    url = best.url;
-  }
-
-  const referrer = isHttpUrl(msg.pageUrl) ? msg.pageUrl : sender.tab?.url;
-  const r = await sendCommand('add_download', { url, source: 'page-button', ...(isHttpUrl(referrer) ? { referrer } : {}) });
-  if (r.ok) return { ok: true, message: r.data.duplicate ? 'Already in Fetchly' : 'Sent to Fetchly' };
-  return { ok: false, message: describeError(r.error) };
+/** add_download with the browser's cookies / user agent / referrer, so logged-in and hotlink-protected files work. */
+async function addDownload(url, source, referrer, extra = {}) {
+  const context = await buildBrowserContext(url, referrer);
+  return sendCommand('add_download', { url, source, ...context, ...extra });
 }
 
-async function sendYouTube(url, format, source) {
-  const link = canonicalYouTubeUrl(url);
-  if (!link) return { ok: false, message: 'This is not a YouTube video link.' };
+async function handlePageButton(msg, sender) {
+  const settings = await loadSettings();
+  if (!settings.enabled) return { ok: false, message: 'Vexrin integration is off.' };
 
-  const r = await sendCommand('add_download', { url: link, media: normalizeYouTubeFormat(format), source });
-  if (r.ok) return { ok: true, message: r.data.duplicate ? 'Already in Fetchly' : 'Sent to Fetchly' };
-  return { ok: false, message: describeError(r.error) };
+  const pageUrl = isHttpUrl(msg.pageUrl) ? msg.pageUrl : sender.tab?.url;
+  if (msg.kind !== 'image') {
+    const youtube = [msg.pageUrl, sender.tab?.url].find((u) => isYouTubeVideoUrl(u));
+    if (youtube) return sendMediaPage(youtube, settings.youtubeFormat, 'page-button');
+  }
+
+  let url = isHttpUrl(msg.url) && !isStreamingManifest(msg.url) ? msg.url : '';
+  if (!url && msg.kind !== 'image') {
+    // A blob: or HLS/DASH player: prefer a whole file the page loaded (faster, multi-connection); otherwise let
+    // Vexrin read the video from the page itself with yt-dlp, like IDM does for streamed video.
+    const { items } = await getCaptures(sender.tab?.id);
+    url = (pickBest(items, 'video') ?? pickBest(items, 'audio'))?.url ?? '';
+    if (!url && isHttpUrl(pageUrl)) return sendMediaPage(pageUrl, settings.youtubeFormat, 'page-button');
+  }
+  if (!url) return { ok: false, message: 'This image has no downloadable address.' };
+
+  return reply(await addDownload(url, 'page-button', pageUrl));
+}
+
+/** Popup / notification text for an add_download result. */
+function reply(r) {
+  if (!r.ok) return { ok: false, message: describeError(r.error) };
+  if (r.data.refreshed) return { ok: true, message: 'Download address updated in Vexrin' };
+  if (r.data.duplicate) return { ok: true, message: 'Already in Vexrin' };
+  return { ok: true, message: r.data.downloadedBefore ? 'Sent to Vexrin (downloaded before)' : 'Sent to Vexrin' };
+}
+
+/**
+ * Asks Vexrin to download the video on a page with yt-dlp: YouTube, or any other site whose player streams
+ * (HLS/DASH) or plays from a blob: URL. The page's cookies and user agent go along, so signed-in videos work.
+ */
+async function sendMediaPage(url, format, source) {
+  const link = isYouTubeVideoUrl(url) ? canonicalYouTubeUrl(url) : (isHttpUrl(url) ? url : '');
+  if (!link) return { ok: false, message: 'This page has no address Vexrin can open.' };
+  return reply(await addDownload(link, source, url, { media: normalizeYouTubeFormat(format) }));
 }
 
 async function sendUrls(urls, source, referrer) {
   const settings = await loadSettings();
   if (!settings.enabled) {
-    notify('Fetchly integration is off', 'Turn it on in the Fetchly popup or settings.');
+    notify('Vexrin integration is off', 'Turn it on in the Vexrin popup or settings.');
     return;
   }
 
@@ -303,25 +249,29 @@ async function sendUrls(urls, source, referrer) {
 
   let added = 0;
   let duplicates = 0;
+  let again = 0;
   let lastError = null;
   for (const url of list) {
-    const r = await sendCommand('add_download', { url, source, ...(isHttpUrl(referrer) ? { referrer } : {}) });
+    const r = await addDownload(url, source, referrer);
     if (r.ok) {
       if (r.data.duplicate) duplicates++; else added++;
+      if (r.data.downloadedBefore) again++;
     } else {
       lastError = r.error;
-      if (['host_not_installed', 'host_not_allowed', 'app_unavailable', 'timeout'].includes(r.error.code)) break;
+      // Every remaining link would fail the same way; stop instead of waiting on the host once per link.
+      if (['host_not_installed', 'host_not_allowed', 'app_unavailable', 'timeout', 'license_required'].includes(r.error.code)) break;
     }
   }
 
   if (lastError && added === 0 && duplicates === 0) {
-    notify('Could not send to Fetchly', describeError(lastError));
+    notify('Could not send to Vexrin', describeError(lastError));
   } else if (settings.notifyOnSend) {
     const parts = [];
     if (added) parts.push(`${added} added`);
     if (duplicates) parts.push(`${duplicates} already queued`);
+    if (again) parts.push(`${again} downloaded before`);
     if (lastError) parts.push('some failed: ' + describeError(lastError));
-    notify('Fetchly', parts.join(', '));
+    notify('Vexrin', parts.join(', '));
   }
 }
 
@@ -335,9 +285,9 @@ async function runScan(tabId, func) {
 }
 
 function explainNoMedia(scan) {
-  if (scan?.drm) return 'This page uses DRM-protected media. Fetchly cannot and will not download it.';
+  if (scan?.drm) return 'This page uses DRM-protected media. Vexrin cannot and will not download it.';
   if (scan && (scan.blobCount > 0 || scan.manifestCount > 0)) {
-    return 'This page streams video in encrypted or segmented pieces (blob/HLS/DASH). Ordinary HTTP downloads cannot capture it.';
+    return 'This page streams its video. Use "Download media with Vexrin" on the video, or the button over it.';
   }
   return 'No directly downloadable audio or video was found on this page.';
 }
@@ -347,13 +297,13 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (ytFormat && (menuId === MENU.ytPage || menuId === MENU.ytLink)) {
     const settings = await loadSettings();
     if (!settings.enabled) {
-      notify('Fetchly integration is off', 'Turn it on in the Fetchly popup or settings.');
+      notify('Vexrin integration is off', 'Turn it on in the Vexrin popup or settings.');
       return;
     }
     const url = menuId === MENU.ytLink ? info.linkUrl : (info.pageUrl ?? tab?.url);
-    const r = await sendYouTube(url, ytFormat, 'context-menu');
-    if (!r.ok) notify('Could not send to Fetchly', r.message);
-    else if (settings.notifyOnSend) notify('Fetchly', r.message);
+    const r = await sendMediaPage(url, ytFormat, 'context-menu');
+    if (!r.ok) notify('Could not send to Vexrin', r.message);
+    else if (settings.notifyOnSend) notify('Vexrin', r.message);
     return;
   }
 
@@ -364,34 +314,39 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 
     case MENU.media: {
       const src = info.srcUrl ?? '';
-      if (src.startsWith('blob:')) {
-        notify('Cannot download this media', 'The page plays it from a blob: URL that only exists inside the page.');
-      } else if (isStreamingManifest(src)) {
-        notify('Cannot download this media', 'This is a streaming playlist (HLS/DASH), not a single file.');
+      if (src.startsWith('blob:') || isStreamingManifest(src) || !isHttpUrl(src)) {
+        // Streamed video: download it from the page with yt-dlp instead.
+        const settings = await loadSettings();
+        const r = await sendMediaPage(info.pageUrl ?? tab?.url, settings.youtubeFormat, 'context-menu');
+        notify(r.ok ? 'Vexrin' : 'Could not send to Vexrin', r.message);
       } else {
-        await sendUrls([src], 'context-menu');
+        await sendUrls([src], 'context-menu', info.pageUrl);
       }
       break;
     }
 
     case MENU.selection: {
       const links = tab?.id != null ? await runScan(tab.id, collectSelectedLinks) : undefined;
-      if (links?.length) await sendUrls(links, 'selection');
+      if (links?.length) await sendUrls(links, 'selection', tab?.url);
       else notify('Nothing to download', 'No http(s) links were found in the selection.');
       break;
     }
 
     case MENU.page: {
       const scan = tab?.id != null ? await runScan(tab.id, collectMediaOnPage) : undefined;
-      if (scan?.urls?.length) await sendUrls(scan.urls, 'page-scan');
-      else notify('No downloadable media', explainNoMedia(scan));
+      if (scan?.urls?.length) await sendUrls(scan.urls, 'page-scan', tab?.url);
+      else if (scan && !scan.drm && (scan.blobCount > 0 || scan.manifestCount > 0) && isHttpUrl(tab?.url)) {
+        const settings = await loadSettings();
+        const r = await sendMediaPage(tab.url, settings.youtubeFormat, 'page-scan');
+        notify(r.ok ? 'Vexrin' : 'Could not send to Vexrin', r.message);
+      } else notify('No downloadable media', explainNoMedia(scan));
       break;
     }
 
     case MENU.pageLinks: {
       const links = tab?.id != null ? await runScan(tab.id, collectDownloadLinksOnPage) : undefined;
       if (links?.length) await sendUrls(links, 'page-links', tab?.url);
-      else notify('No likely downloads found', 'Fetchly did not find links that look like files or download endpoints.');
+      else notify('No likely downloads found', 'Vexrin did not find links that look like files or download endpoints.');
       break;
     }
   }

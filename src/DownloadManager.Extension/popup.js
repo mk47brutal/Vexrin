@@ -1,6 +1,12 @@
 import { loadSettings, saveSettings } from './lib/settings.js';
-import { sendCommand, describeError } from './lib/native.js';
+import { sendCommand as sendOnce, describeError, createNativeSession } from './lib/native.js';
+
+// The popup refreshes every 2 s: keep one native-host process for its lifetime instead of starting one per request.
+const session = createNativeSession();
+const sendCommand = (command, payload = {}, options = {}) => sendOnce(command, payload, { ...options, send: session.send });
+addEventListener('pagehide', () => session.close());
 import { isHttpUrl } from './lib/eligibility.js';
+import { buildBrowserContext } from './lib/context.js';
 import { getCaptures } from './lib/captures.js';
 import { fileNameFromUrl } from './lib/media-sniffer.js';
 import { YOUTUBE_FORMATS, canonicalYouTubeUrl, isYouTubeVideoUrl, normalizeYouTubeFormat } from './lib/youtube.js';
@@ -82,6 +88,8 @@ function renderRecent(downloads) {
 }
 
 let activeTab = null;
+let popupSettings = null;
+let ytBound = false;
 
 async function renderMedia() {
   const section = $('mediaSection');
@@ -109,8 +117,8 @@ async function renderMedia() {
     b.className = 'primary';
     b.textContent = 'Download';
     b.addEventListener('click', async () => {
-      const referrer = isHttpUrl(activeTab?.url) ? { referrer: activeTab.url } : {};
-      const r = await sendCommand('add_download', { url: c.url, source: 'popup-media', ...referrer });
+      const context = await buildBrowserContext(c.url, activeTab?.url);
+      const r = await sendCommand('add_download', { url: c.url, source: 'popup-media', ...context });
       if (r.ok) { b.textContent = r.data.duplicate ? 'Queued' : 'Sent'; b.disabled = true; }
       else showMessage(describeError(r.error), true);
       refresh();
@@ -119,8 +127,82 @@ async function renderMedia() {
     list.append(li);
   }
 
-  note.hidden = streams === 0;
-  note.textContent = streams ? 'This page also streams video in pieces (HLS/DASH). Streams like that cannot be saved as one file.' : '';
+  // A streamed (HLS/DASH) video has no single file to grab: Vexrin reads it from the page with yt-dlp instead.
+  if (streams > 0 && isHttpUrl(activeTab?.url) && !isYouTubeVideoUrl(activeTab.url)) {
+    const li = document.createElement('li');
+    const info = document.createElement('div');
+    info.className = 'info';
+    const name = document.createElement('div');
+    name.className = 'name';
+    name.textContent = 'Streamed video on this page';
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.textContent = 'HLS/DASH - saved as one file by Vexrin';
+    info.append(name, meta);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'primary';
+    b.textContent = 'Choose quality';
+    b.addEventListener('click', () => showQualities(activeTab.url, 'popup-stream'));
+    li.append(info, b);
+    list.append(li);
+  }
+
+  note.hidden = true;
+  note.textContent = '';
+}
+
+/** IDM-style picker: asks Vexrin which qualities the page's video really has, then downloads the one clicked. */
+async function showQualities(pageUrl, source) {
+  const section = $('qualitySection');
+  const list = $('qualities');
+  const status = $('qualityStatus');
+  section.hidden = false;
+  list.replaceChildren();
+  $('qualityTitle').textContent = 'Choose quality';
+  status.textContent = 'Reading the video on this page...';
+
+  const context = await buildBrowserContext(pageUrl, pageUrl);
+  const r = await sendCommand('probe_media', { url: pageUrl, ...context });
+  if (!r.ok) { status.textContent = describeError(r.error); return; }
+
+  const { title, duration, qualities = [] } = r.data;
+  $('qualityTitle').textContent = title || 'Choose quality';           // remote text: textContent only
+  status.textContent = qualities.length
+    ? (duration ? `Length ${formatDuration(duration)}. Sizes are estimates.` : 'Sizes are estimates.')
+    : 'No downloadable video was found on this page.';
+
+  for (const q of qualities) {
+    const li = document.createElement('li');
+    const info = document.createElement('div');
+    info.className = 'info';
+    const name = document.createElement('div');
+    name.className = 'name';
+    name.textContent = q.label;
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.textContent = q.bytes > 0 ? '~' + formatBytes(q.bytes) : 'size unknown';
+    info.append(name, meta);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'primary';
+    b.textContent = 'Download';
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      const add = await sendCommand('add_download', { url: pageUrl, source, media: q.id, ...context });
+      if (add.ok) b.textContent = add.data.duplicate ? 'Queued' : 'Sent';
+      else { b.disabled = false; showMessage(describeError(add.error), true); }
+      refresh();
+    });
+    li.append(info, b);
+    list.append(li);
+  }
+}
+
+function formatDuration(seconds) {
+  const s = Math.round(seconds);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  return (h ? `${h}:${String(m).padStart(2, '0')}` : `${m}`) + ':' + String(r).padStart(2, '0');
 }
 
 function renderYouTube(settings) {
@@ -134,6 +216,9 @@ function renderYouTube(settings) {
     select.value = normalizeYouTubeFormat(settings.youtubeFormat);
   }
 
+  if (ytBound) return;
+  ytBound = true;
+  $('ytMore').addEventListener('click', () => showQualities(canonicalYouTubeUrl(activeTab.url), 'popup-youtube'));
   $('ytGo').addEventListener('click', async () => {
     const button = $('ytGo');
     const r = await sendCommand('add_download', {
@@ -142,10 +227,17 @@ function renderYouTube(settings) {
     if (r.ok) { button.textContent = r.data.duplicate ? 'Queued' : 'Sent'; button.disabled = true; }
     else showMessage(describeError(r.error), true);
     refresh();
-  }, { once: true });
+  });
 }
 
+let refreshing = false;
 async function refresh() {
+  if (refreshing) return;
+  refreshing = true;
+  try { await refreshOnce(); } finally { refreshing = false; }
+}
+
+async function refreshOnce() {
   const ping = await sendCommand('ping', {}, { timeoutMs: 5000 });
   const hint = $('hint');
 
@@ -161,7 +253,7 @@ async function refresh() {
     connected = false;
     setPill('App not running', 'warn');
     hint.hidden = false;
-    hint.textContent = 'Start Fetchly. It also starts automatically when you send it a download.';
+    hint.textContent = 'Start Vexrin. It also starts automatically when you send it a download.';
     renderRecent([]);
     return;
   }
@@ -175,6 +267,7 @@ async function refresh() {
 
 async function init() {
   const settings = await loadSettings();
+  popupSettings = settings;
   $('enabled').checked = settings.enabled;
   $('enabled').addEventListener('change', async (e) => {
     await saveSettings({ enabled: e.target.checked });
@@ -186,7 +279,7 @@ async function init() {
     if (!isHttpUrl(url)) { showMessage('Only http and https links are supported.', true); return; }
     const r = await sendCommand('add_download', { url, source: 'popup' });
     if (r.ok) {
-      showMessage(r.data.duplicate ? 'Already in Fetchly.' : 'Added to Fetchly.');
+      showMessage(r.data.duplicate ? 'Already in Vexrin.' : 'Added to Vexrin.');
       $('url').value = '';
     } else {
       showMessage(describeError(r.error), true);

@@ -17,15 +17,19 @@ public partial class LicenseWindow : Window
         StateText.Text = state.IsLicensed
             ? $"Licensed to {state.Customer}. {state.Message}"
             : state.IsTrial
-                ? $"{state.Message}. Enter a license key below to activate Fetchly permanently or for the licensed period."
+                ? $"{state.Message}. Enter a license key below to activate Vexrin permanently or for the licensed period."
                 : state.Message;
+
+        // Why a saved key is not in use (expired, other computer, revoked), and the ID a vendor needs for a machine-bound key.
+        if (!state.IsLicensed && state.Notice.Length > 0 && state.IsTrial) StateText.Text += "\n" + state.Notice;
+        StateText.Text += "\nComputer ID: " + App.License.MachineId;
     }
 
     private void Activate_Click(object sender, RoutedEventArgs e)
     {
         if (App.License.TryActivate(KeyBox.Text, out var message))
         {
-            MessageBox.Show(this, message, "Fetchly", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, message, "Vexrin", MessageBoxButton.OK, MessageBoxImage.Information);
             DialogResult = true;
             return;
         }

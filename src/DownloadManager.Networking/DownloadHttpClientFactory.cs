@@ -10,16 +10,16 @@ public static class DownloadHttpClientFactory
     /// </summary>
     public static HttpClient Create()
     {
-        var handler = new SocketsHttpHandler
+        var inner = new SocketsHttpHandler
         {
-            AllowAutoRedirect = true,
-            MaxAutomaticRedirections = 20,
+            // Redirects are followed by SafeRedirectHandler so browser cookies never leave their own host.
+            AllowAutoRedirect = false,
             AutomaticDecompression = DecompressionMethods.None,
             ConnectTimeout = TimeSpan.FromSeconds(30),
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
         };
 
-        var client = new HttpClient(handler, disposeHandler: true)
+        var client = new HttpClient(new SafeRedirectHandler(inner), disposeHandler: true)
         {
             Timeout = Timeout.InfiniteTimeSpan, // streaming; cancellation is via CancellationToken
         };

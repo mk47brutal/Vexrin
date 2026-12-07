@@ -3,6 +3,9 @@ using System.Text.Json;
 
 namespace DownloadManager.Core.Ipc;
 
+/// <summary>probe_media: which qualities does the video on this page offer?</summary>
+public sealed record ProbeMediaRequest(Uri Url, string? Referrer, string? CookieHeader, string? UserAgent);
+
 public sealed record AddDownloadRequest(
     Uri Url,
     string? FileName,
@@ -78,7 +81,8 @@ public static class IpcParser
     }
 
     /// <summary>
-    /// add_download payload: only url (http/https), optional fileName/referrer/source/media are accepted.
+    /// add_download payload: only url (http/https), optional fileName/referrer/source/media/cookieHeader/userAgent/mime are accepted.
+    /// 'media' asks for the video on that page (any site yt-dlp supports), in one of <see cref="MediaFormats"/>.
     /// Destination paths and any unknown field are rejected - the extension cannot choose where files go.
     /// </summary>
     public static bool TryGetAddDownload(
@@ -132,8 +136,6 @@ public static class IpcParser
         {
             if (mediaEl.ValueKind != JsonValueKind.String || !MediaFormats.IsValid(mediaEl.GetString()))
             { error = new("invalid_media", "'media' must be one of the supported video or audio formats."); return false; }
-            if (!VideoSites.IsVideoPage(uri))
-            { error = new("media_not_supported", "'media' is only supported for YouTube video links."); return false; }
             media = mediaEl.GetString();
         }
 
@@ -164,6 +166,29 @@ public static class IpcParser
         }
 
         result = new AddDownloadRequest(uri, fileName, source, referrer, media, cookieHeader, userAgent, mime);
+        return true;
+    }
+
+    private static readonly HashSet<string> ProbeFields = new(StringComparer.Ordinal) { "url", "referrer", "cookieHeader", "userAgent" };
+
+    /// <summary>probe_media payload: url (http/https) plus the same optional browser context as add_download.</summary>
+    public static bool TryGetProbeMedia(
+        JsonElement payload,
+        [NotNullWhen(true)] out ProbeMediaRequest? result,
+        [NotNullWhen(false)] out IpcError? error)
+    {
+        result = null;
+        foreach (var prop in payload.EnumerateObject())
+        {
+            if (!ProbeFields.Contains(prop.Name))
+            {
+                error = new("field_not_allowed", $"Field '{prop.Name}' is not allowed.");
+                return false;
+            }
+        }
+        // Same validation as add_download (url, referrer, cookie and user-agent limits).
+        if (!TryGetAddDownload(payload, out var add, out error)) return false;
+        result = new ProbeMediaRequest(add.Url, add.Referrer, add.CookieHeader, add.UserAgent);
         return true;
     }
 

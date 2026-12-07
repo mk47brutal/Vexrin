@@ -318,6 +318,28 @@ public partial class MainWindow : Window
             wholePlaylist = dialog.IncludePlaylist;
         }
 
+        // Like IDM: links that were already downloaded (and whose file still exists) are not fetched again silently.
+        var downloadedBefore = urls
+            .Select(u => (Url: u, Item: Manager.FindCompleted(u)))
+            .Where(x => x.Item is not null)
+            .ToList();
+        if (downloadedBefore.Count > 0)
+        {
+            var names = string.Join("\n", downloadedBefore.Take(8).Select(x => "  • " + x.Item!.FileName));
+            if (downloadedBefore.Count > 8) names += $"\n  … and {downloadedBefore.Count - 8} more";
+            var answer = MessageBox.Show(this,
+                (downloadedBefore.Count == 1 ? "This file was already downloaded:" : $"{downloadedBefore.Count} of these files were already downloaded:") +
+                $"\n\n{names}\n\nYes: download again (a numbered copy is kept next to the old file)\nNo: skip them\nCancel: add nothing",
+                "Already downloaded", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.No);
+            if (answer == MessageBoxResult.Cancel) return;
+            if (answer == MessageBoxResult.No)
+            {
+                var skip = downloadedBefore.Select(x => x.Url).ToHashSet(StringComparer.Ordinal);
+                urls = urls.Where(u => !skip.Contains(u)).ToArray();
+                if (urls.Length == 0) { UrlBox.Clear(); return; }
+            }
+        }
+
         var errors = new List<string>();
         foreach (var url in urls)
         {
@@ -517,6 +539,40 @@ public partial class MainWindow : Window
 
     private async void Restart_Click(object sender, RoutedEventArgs e) =>
         await ForSelectedAsync(i => i.Status == DownloadStatus.Completed ? Task.CompletedTask : Manager.RestartAsync(i.Id));
+
+    private async void RefreshAddress_Click(object sender, RoutedEventArgs e)
+    {
+        var item = Selected().FirstOrDefault();
+        if (item is null) { Info("Select a download first."); return; }
+        if (item.Status == DownloadStatus.Completed) { Info("This download has already finished."); return; }
+        if (item.MediaFormat is not null) { Info("Video downloads find their own address. Use Resume instead."); return; }
+
+        string? clipboardLink = null;
+        try { if (Clipboard.ContainsText()) clipboardLink = LinkExtractor.Find(Clipboard.GetText()).FirstOrDefault(); }
+        catch (Exception) { /* the clipboard can be busy */ }
+
+        var dialog = new RefreshAddressWindow(item.FileName, clipboardLink) { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            if (dialog.FromBrowser)
+            {
+                Manager.BeginAddressRefresh(item.Id);
+                var page = item.Referrer ?? item.Url;   // both were validated as http(s) when the download was added
+                Process.Start(new ProcessStartInfo(page) { UseShellExecute = true });
+                Info($"Click the download link for \"{item.FileName}\" again in your browser within 10 minutes. " +
+                     "Vexrin will use the new link and continue the download.");
+            }
+            else
+            {
+                await Manager.RefreshAddressAsync(item.Id, dialog.NewUrl);
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "Refresh download address", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
 
     private async void Delete_Click(object sender, RoutedEventArgs e) => await DeleteSelectedAsync();
 

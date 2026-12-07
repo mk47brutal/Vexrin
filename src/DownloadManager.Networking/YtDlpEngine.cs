@@ -7,14 +7,13 @@ using DownloadManager.Core;
 namespace DownloadManager.Networking;
 
 /// <summary>
-/// Downloads YouTube videos / audio by running yt-dlp. Fits the normal download pipeline: it reports progress, honours
+/// Downloads video / audio from YouTube and other video pages (HLS/DASH players included) by running yt-dlp. Fits the normal download pipeline: it reports progress, honours
 /// pause / stop (the process is ended and yt-dlp resumes from its partial files next time), and finishes by moving the
 /// result into the destination like any other download.
 /// </summary>
 public sealed class YtDlpEngine : IDownloadEngine
 {
     private const string ProgressPrefix = "[fetchly] ";
-    private const string PlaceholderPrefix = "YouTube ";
     private static readonly Regex FragmentName = new(@"\.f\d+\.[A-Za-z0-9]+$", RegexOptions.Compiled);
 
     private readonly ToolManager _tools;
@@ -35,8 +34,8 @@ public sealed class YtDlpEngine : IDownloadEngine
 
         var format = MediaFormats.Find(item.MediaFormat)
                      ?? throw new DownloadException("This download has no video format selected.");
-        if (!Uri.TryCreate(item.Url, UriKind.Absolute, out var uri) || !VideoSites.IsVideoPage(uri))
-            throw new DownloadException("This is not a supported YouTube link.");
+        if (!UrlValidator.TryParse(item.Url, out _, out _))
+            throw new DownloadException("This is not a valid http or https page address.");
 
         var tempDir = Path.GetDirectoryName(Path.GetFullPath(item.TempPath))!;
         var tempDirIsNew = !Directory.Exists(tempDir);
@@ -71,6 +70,48 @@ public sealed class YtDlpEngine : IDownloadEngine
         }
     }
 
+    // ------------------------------------------------------------------ quality picker
+
+    /// <summary>
+    /// Reads which qualities the video on a page really offers (yt-dlp -J), with size estimates, without downloading.
+    /// When the tools are not installed yet this starts installing them and throws <see cref="MediaToolsNotReadyException"/>
+    /// at once, so a browser waiting for an answer is not kept waiting for a 200 MB download.
+    /// </summary>
+    public async Task<MediaProbeResult> ProbeAsync(string url, string? cookieHeader, string? userAgent, string? referrer, CancellationToken ct)
+    {
+        if (!UrlValidator.TryParse(url, out var uri, out var error)) throw new DownloadException(error);
+        if (!_tools.AreInstalled)
+        {
+            _ = Task.Run(() => _tools.EnsureInstalledAsync(null, CancellationToken.None));
+            throw new MediaToolsNotReadyException(
+                "Vexrin is setting up its video tools (one time, about 200 MB). Try again in a minute or two.");
+        }
+
+        var workDir = Path.Combine(_tools.ToolsDirectory, "probe");
+        Directory.CreateDirectory(workDir);
+        var item = new DownloadItem
+        {
+            Url = uri.AbsoluteUri, Referrer = referrer, BrowserCookieHeader = cookieHeader, BrowserUserAgent = userAgent,
+        };
+
+        var args = new List<string>(CommonArguments()) { "-J", "--no-download" };
+        using var context = BrowserContextFiles.Create(item, workDir);
+        args.AddRange(context.Arguments);
+        args.AddRange(["--", item.Url]);
+
+        var result = await RunProcessAsync(args, workDir, null, ct, timeout: TimeSpan.FromSeconds(75)).ConfigureAwait(false);
+        if (result.ExitCode != 0) throw ToException(result.Error);
+        var json = string.Join('\n', result.Output);
+        try
+        {
+            return MediaProbe.Parse(json);
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or FormatException)
+        {
+            throw new DownloadException("Could not read the list of video qualities.", null, ex);
+        }
+    }
+
     // ------------------------------------------------------------------ steps
 
     private async Task PrepareToolsAsync(DownloadItem item, IProgress<DownloadProgress> progress, CancellationToken ct)
@@ -100,8 +141,7 @@ public sealed class YtDlpEngine : IDownloadEngine
         item.StatusNote = null;
     }
 
-    private static bool HasTitle(DownloadItem item) =>
-        !item.FileName.StartsWith(PlaceholderPrefix, StringComparison.Ordinal);
+    private static bool HasTitle(DownloadItem item) => !MediaFormats.IsPlaceholderName(item.FileName);
 
     private async Task ReadMetadataAsync(DownloadItem item, MediaFormats.Option format, IProgress<DownloadProgress> progress, CancellationToken ct)
     {
@@ -110,7 +150,10 @@ public sealed class YtDlpEngine : IDownloadEngine
 
         var args = new List<string>(CommonArguments());
         args.AddRange(BuildFormatArguments(format.Id));
-        args.AddRange(["--skip-download", "--print", "%(title)s", "--print", "%(filesize,filesize_approx)s", item.Url]);
+        args.AddRange(["--skip-download", "--print", "%(title)s", "--print", "%(filesize,filesize_approx)s"]);
+        using var context = BrowserContextFiles.Create(item, Path.GetDirectoryName(Path.GetFullPath(item.TempPath))!);
+        args.AddRange(context.Arguments);
+        args.AddRange(["--", item.Url]);
 
         var result = await RunProcessAsync(args, Path.GetDirectoryName(Path.GetFullPath(item.TempPath))!, null, ct,
             timeout: TimeSpan.FromMinutes(3)).ConfigureAwait(false);
@@ -147,7 +190,9 @@ public sealed class YtDlpEngine : IDownloadEngine
             args.AddRange(["--limit-rate", limiter.BytesPerSecond.ToString(CultureInfo.InvariantCulture)]);
         args.AddRange(["--progress-template",
             "download:" + ProgressPrefix + "%(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s %(progress.speed)s"]);
-        args.AddRange(["-o", outputTemplate, item.Url]);
+        using var context = BrowserContextFiles.Create(item, tempDir);
+        args.AddRange(context.Arguments);
+        args.AddRange(["-o", outputTemplate, "--", item.Url]);
 
         long baseBytes = 0, lastStream = 0;
         var result = await RunProcessAsync(args, tempDir, line =>
@@ -255,7 +300,7 @@ public sealed class YtDlpEngine : IDownloadEngine
         }
         catch (OperationCanceledException) when (!outerCt.IsCancellationRequested)
         {
-            throw new DownloadException("YouTube did not answer in time. Check your connection and try again.") { IsTransient = true };
+            throw new DownloadException("The video site did not answer in time. Check your connection and try again.") { IsTransient = true };
         }
         finally
         {
@@ -283,10 +328,8 @@ public sealed class YtDlpEngine : IDownloadEngine
                 return ["-f", "ba/b", "-x", "--audio-format", "mp3", "--audio-quality", "0"];
             case "audio-m4a":
                 return ["-f", "ba[ext=m4a]/ba/b", "-x", "--audio-format", "m4a"];
-            case "1080":
-            case "720":
-            case "480":
-                return ["-f", $"bv*[height<={mediaFormat}]+ba/b[height<={mediaFormat}]/b",
+            case var id when MediaFormats.HeightOf(id) is int height:
+                return ["-f", $"bv*[height<={height}]+ba/b[height<={height}]/b",
                         "-S", "res,ext:mp4:m4a", "--merge-output-format", "mp4/mkv"];
             default: // "best"
                 return ["-f", "bv*+ba/b", "-S", "res,ext:mp4:m4a", "--merge-output-format", "mp4/mkv"];
@@ -336,7 +379,7 @@ public sealed class YtDlpEngine : IDownloadEngine
         if (Has(text, "confirm you’re not a bot") || Has(text, "confirm you're not a bot"))
             return "YouTube is asking to confirm you are not a bot. Try again later, or update the YouTube tools in Options.";
         if (Has(text, "confirm your age") || Has(text, "age-restricted") || Has(text, "inappropriate for some users"))
-            return "This video is age-restricted and needs a signed-in YouTube account, which Fetchly does not use.";
+            return "This video is age-restricted and needs a signed-in YouTube account, which Vexrin does not use.";
         if (Has(text, "Private video")) return "This video is private.";
         if (Has(text, "members-only") || Has(text, "Join this channel")) return "This video is for channel members only.";
         if (Has(text, "Video unavailable") || Has(text, "This video is not available") || Has(text, "has been removed"))
@@ -346,6 +389,10 @@ public sealed class YtDlpEngine : IDownloadEngine
         if (Has(text, "Requested format is not available"))
             return "That quality is not available for this video. Try Best quality.";
         if (Has(text, "DRM")) return "This video is protected by DRM and cannot be downloaded.";
+        if (Has(text, "Unsupported URL") || Has(text, "No video formats found") || Has(text, "Unable to extract"))
+            return "No downloadable video was found on this page. The site may not be supported, or the video may need you to be signed in.";
+        if (Has(text, "HTTP Error 403") || Has(text, "HTTP Error 401"))
+            return "The site refused the download. Open the video in the browser first (signed in), then try again from the page.";
 
         var line = text.Split('\n').Select(l => l.Trim())
             .LastOrDefault(l => l.StartsWith("ERROR:", StringComparison.OrdinalIgnoreCase));
@@ -379,5 +426,65 @@ public sealed class YtDlpEngine : IDownloadEngine
         var friendly = FriendlyError(stderr);
         // Match transient causes against the raw text: the friendly text may have dropped the detail.
         return new DownloadException(friendly) { IsTransient = IsTransient(stderr) };
+    }
+}
+
+/// <summary>
+/// The browser's user agent, referrer and cookies for a yt-dlp run. Cookies go into a temporary Netscape cookie file
+/// scoped to the page's own host (never a Cookie header, which yt-dlp would send to every CDN host it contacts, and
+/// never on the logged command line). The file is deleted when the run ends.
+/// </summary>
+public sealed class BrowserContextFiles : IDisposable
+{
+    private readonly string? _cookieFile;
+    public IReadOnlyList<string> Arguments { get; }
+
+    private BrowserContextFiles(string? cookieFile, IReadOnlyList<string> arguments)
+    {
+        _cookieFile = cookieFile;
+        Arguments = arguments;
+    }
+
+    public static BrowserContextFiles Create(DownloadItem item, string directory)
+    {
+        var args = new List<string>();
+        if (!string.IsNullOrWhiteSpace(item.BrowserUserAgent)) args.AddRange(["--user-agent", item.BrowserUserAgent]);
+        if (UrlValidator.TryParse(item.Referrer, out var referrer, out _)) args.AddRange(["--referer", referrer.AbsoluteUri]);
+
+        string? cookieFile = null;
+        var text = BuildCookieFile(item.Url, item.BrowserCookieHeader);
+        if (text is not null)
+        {
+            cookieFile = Path.Combine(directory, item.Id.ToString("N") + ".cookies.txt");
+            File.WriteAllText(cookieFile, text);
+            args.AddRange(["--cookies", cookieFile]);
+        }
+        return new BrowserContextFiles(cookieFile, args);
+    }
+
+    /// <summary>Netscape cookies.txt for the page host only (host-only cookies, all paths). Null when there are none.</summary>
+    public static string? BuildCookieFile(string pageUrl, string? cookieHeader)
+    {
+        if (string.IsNullOrWhiteSpace(cookieHeader) || !UrlValidator.TryParse(pageUrl, out var uri, out _)) return null;
+        var secure = uri.Scheme == Uri.UriSchemeHttps ? "TRUE" : "FALSE";
+        var lines = new List<string> { "# Netscape HTTP Cookie File" };
+        foreach (var part in cookieHeader.Split(';'))
+        {
+            var eq = part.IndexOf('=');
+            if (eq <= 0) continue;
+            var name = part[..eq].Trim();
+            var value = part[(eq + 1)..].Trim();
+            if (name.Length == 0 || name.Any(c => char.IsWhiteSpace(c) || char.IsControl(c)) || value.Any(char.IsControl)) continue;
+            // domain, include-subdomains, path, secure, expiry (0 = session), name, value
+            lines.Add(string.Join('\t', uri.Host, "FALSE", "/", secure, "0", name, value));
+        }
+        return lines.Count > 1 ? string.Join('\n', lines) + "\n" : null;
+    }
+
+    public void Dispose()
+    {
+        if (_cookieFile is null) return;
+        try { File.Delete(_cookieFile); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 }
