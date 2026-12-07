@@ -48,17 +48,35 @@ Offline apps cannot be told about a revocation at run time. Add the key's `keyId
 
 ## Issuing keys
 
-`tools/Fetchly.LicenseIssuer` is an offline console tool.
+### License Generator (window)
 
-1. `Fetchly.LicenseIssuer --init-keys` on a trusted machine. Keep `fetchly-license-private.pem` offline and backed up; embed the generated public key in `LicenseService`.
-2. Trial or short key: `--customer "Customer Name" --days 30`
-3. Lifetime key with 3 years of updates: `--days 0` (add `--updates-years N` to change it, `0` for none)
-4. Machine-bound key: add `--machine-id 3F9A-12BC-77D0-A41E`
-5. Check any key: `--verify KEY` (uses `fetchly-license-public.pem`) prints the signature result and the payload.
+`tools/Vexrin.LicenseGenerator` is a small Windows app for issuing keys. Build it once with
+`scripts\build-license-generator.ps1` (creates `artifacts\tools\Vexrin.LicenseGenerator.exe`), or run it with
+`dotnet run --project tools\Vexrin.LicenseGenerator`.
 
-By default the issuer writes product `Fetchly`, so keys also work on builds from before the rename; use `--product Vexrin` once all customers are on 1.5.0 or later.
+1. **Private key:** choose `fetchly-license-private.pem`. The window remembers it and shows whether it matches the key
+   built into Vexrin (same fingerprint). Keys made with a key that does not match are refused and not saved.
+2. **Customer:** name or e-mail (shown in the customer's License window).
+3. **License:** lifetime, 1 year, 30 days or a custom number of days.
+4. **Free updates:** 3 years (default for lifetime keys), 1 year, forever or custom.
+5. **Computer ID** (optional): locks the key to one PC.
+6. **Generate key:** the key is checked against Vexrin's built-in key, copied to the clipboard and logged in
+   `issued-licenses.csv` next to the private key. The log keeps each key's ID, which is what you need to revoke it.
 
-Do not ship or commit the private PEM.
+### Command line
+
+`tools/Fetchly.LicenseIssuer` makes the same keys (both use `LicenseFactory.cs`).
+
+1. `--init-keys` creates a **new** key pair. Keep `fetchly-license-private.pem` offline and backed up; put the new
+   public key into `LicenseService.PublicKeyPem` and release. Keys made with the old pair stop working in that release.
+2. Lifetime key with 3 years of updates: `--customer "Name" --days 0` (`--updates-years N` to change, `0` = forever)
+3. One-year key: `--customer "Name" --days 365`
+4. Locked to one PC: add `--machine-id 3F9A-12BC-77D0-A41E`
+5. Check any key: `--verify KEY` (uses `fetchly-license-public.pem`)
+
+Keys are issued for product `Vexrin`; the app also accepts older keys issued as `Fetchly`.
+
+Do not ship or commit the private PEM, the generator's issue log, or the generator itself to customers.
 
 ## Enforcement
 

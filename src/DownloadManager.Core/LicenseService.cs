@@ -34,7 +34,8 @@ public sealed class LicenseService
     /// <summary>Key IDs that must stop working (refunds, leaked keys). Offline apps learn about them from a new release.</summary>
     private static readonly HashSet<string> RevokedKeyIds = new(StringComparer.OrdinalIgnoreCase);
 
-    private const string PublicKeyPem = """
+    /// <summary>The verification key built into this version (public by nature; the license generator checks its private key against it).</summary>
+    public const string PublicKeyPem = """
 -----BEGIN PUBLIC KEY-----
 MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArGNsq9zAtJ1AkLb6spru
 1ZCbNDSV63XsqX8F1igtxZy3dbH+xiE6/BvDvrZKPQy+k1ML3s5nV8RnylDBzuAb

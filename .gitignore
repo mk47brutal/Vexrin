@@ -21,3 +21,6 @@ build/
 fetchly-license-private.pem
 *.p12
 *.pfx
+
+# License Generator issue log (seller-only)
+issued-licenses.csv

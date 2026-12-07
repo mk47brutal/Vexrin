@@ -8,6 +8,7 @@
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/Fetchly.LicenseIssuer/Fetchly.LicenseIssuer.csproj" />
+    <Project Path="tools/Vexrin.LicenseGenerator/Vexrin.LicenseGenerator.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/DownloadManager.Tests/DownloadManager.Tests.csproj" />
