@@ -62,8 +62,10 @@ Limits: 64 KB per request, 1 MB per reply. Error codes: `invalid_json`, `bad_req
   download that is resumed after a restart may need to be started again from the page. Downloads that authenticate with
   headers (Bearer tokens) cannot be repeated: add those sites to the excluded list.
 * **POST/form downloads** stay with the browser: the extension sees the request method and does not intercept them.
-* **Media**: only direct http(s) media files are downloadable. `blob:` URLs, HLS/DASH playlists and DRM-protected
-  media are detected and explained, not downloaded. Vexrin does not bypass DRM, paywalls or access controls.
+* **Media**: direct http(s) media files download as normal files. Players that stream (HLS/DASH) or play from a `blob:`
+  URL are downloaded from the page with yt-dlp, which supports most video sites; the page's cookies (for that site only)
+  and user agent go along so signed-in videos work. DRM-protected video cannot be downloaded: Vexrin does not bypass
+  DRM, paywalls or access controls.
 * Chrome shows a brief "download started" flash before the extension cancels its copy.
 * Files sent by the extension use Vexrin's normal settings (connections per download, speed limit, queue).
 * Edge Add-ons publication is required for automatic Edge installation. Chrome/Brave remain unpacked until their store distribution is added.
@@ -76,14 +78,16 @@ Limits: 64 KB per request, 1 MB per reply. Error codes: `invalid_json`, `bad_req
 | App not running | Start Vexrin (or send a download: it auto-starts). Check `Vexrin.exe` sits next to `Vexrin.NativeHost.exe`. |
 
 ## Videos and images (v0.2.0)
-* **Page button**: hovering a video or a larger image shows "Download with Vexrin". For `blob:` players it uses the real
-  file the page loaded, if one was detected. Setting: "Show a download button over videos and images".
+* **Page button**: hovering a video or a larger image shows "Download with Vexrin". For `blob:` and HLS/DASH players
+  it uses a whole file the page loaded if one was detected, and otherwise sends the page to Vexrin, which saves the
+  stream as one file with yt-dlp (in the quality chosen in Settings). Setting: "Show a download button over videos and images".
 * **Media detection**: the extension notes video/audio files a page loads (by response type, never by reading content) and
   lists them in the popup, with a badge count on the toolbar icon. The list lives in session storage and is cleared on navigation.
   Setting: "Detect video and audio files that pages load".
 * **Permissions added**: `webRequest`, `webNavigation`, and http(s) host access (needed to see responses and to place the button).
   All of it is inert until you tick "Enable Vexrin integration". Nothing is sent anywhere except to the local Vexrin app, and only when you click.
-* **Cannot be saved**: HLS/DASH streams (`.m3u8`/`.mpd`) and DRM video. The popup says so when it sees them.
+* **Streamed video**: when the popup sees HLS/DASH (`.m3u8`/`.mpd`) traffic it offers "Streamed video on this page".
+  Right-click "Download media with Vexrin" on a streamed player does the same. DRM video cannot be saved.
 * Reload the extension in `chrome://extensions` after updating, then reload open pages.
 
 

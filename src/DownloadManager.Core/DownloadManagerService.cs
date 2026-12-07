@@ -58,6 +58,20 @@ public sealed class DownloadManagerService : IAsyncDisposable
     public DownloadItem Get(Guid id) =>
         _items.TryGetValue(id, out var item) ? item : throw new KeyNotFoundException($"Download {id} not found.");
 
+    /// <summary>
+    /// The newest finished download of this link whose file is still on disk, or null. YouTube links are compared by
+    /// video id, so a watch link and a youtu.be link of the same video match.
+    /// </summary>
+    public DownloadItem? FindCompleted(string url)
+    {
+        if (!UrlValidator.TryParse(url, out var uri, out _)) return null;
+        var key = VideoSites.TryGetVideoId(uri, out var videoId) ? VideoSites.CanonicalUrl(videoId) : uri.AbsoluteUri;
+        return _items.Values
+            .Where(i => i.Status == DownloadStatus.Completed && string.Equals(i.Url, key, StringComparison.Ordinal))
+            .OrderByDescending(i => i.CompletedAt ?? i.CreatedAt)
+            .FirstOrDefault(i => File.Exists(i.FinalPath));
+    }
+
     public QueueInfo GetQueue(string name) =>
         _queues.TryGetValue(name, out var q) ? q : throw new KeyNotFoundException($"Queue '{name}' not found.");
 
@@ -167,16 +181,22 @@ public sealed class DownloadManagerService : IAsyncDisposable
         if (!UrlValidator.TryParse(url, out var uri, out var error))
             throw new ArgumentException(error, nameof(url));
 
-        // Video pages (YouTube) are not files: they go to the media engine with a quality choice.
+        // Video pages are not files: they go to the media engine (yt-dlp) with a quality choice. YouTube links always
+        // do; any other page does when a format is given (a site player that streams HLS/DASH or plays a blob: URL).
         string? media = null;
+        string? placeholder = null;
         if (VideoSites.TryGetVideoId(uri, out var videoId))
         {
             media = MediaFormats.IsValid(mediaFormat) ? mediaFormat : MediaFormats.Best;
             uri = new Uri(VideoSites.CanonicalUrl(videoId));
+            placeholder = MediaFormats.YouTubePlaceholderPrefix + videoId;
         }
         else if (!string.IsNullOrEmpty(mediaFormat))
         {
-            throw new ArgumentException("Video and audio formats are only available for YouTube links.", nameof(mediaFormat));
+            if (!MediaFormats.IsValid(mediaFormat))
+                throw new ArgumentException("Unknown video or audio format.", nameof(mediaFormat));
+            media = mediaFormat;
+            placeholder = MediaFormats.PagePlaceholderPrefix + FileNameHelper.Sanitize(uri.Host);
         }
 
         var dir = string.IsNullOrWhiteSpace(destinationDirectory) ? _options.DefaultDirectory : destinationDirectory;
@@ -194,7 +214,7 @@ public sealed class DownloadManagerService : IAsyncDisposable
             Id = id,
             Url = uri.AbsoluteUri,
             FileName = locked ? FileNameHelper.Sanitize(fileName)
-                : media is not null ? $"YouTube {videoId}.{MediaFormats.Find(media)!.Extension}"
+                : media is not null ? $"{placeholder}.{MediaFormats.Find(media)!.Extension}"
                 : FileNameHelper.FromUrl(uri),
             FileNameLocked = locked,
             DestinationDirectory = Path.GetFullPath(dir),

@@ -88,6 +88,7 @@ function renderRecent(downloads) {
 }
 
 let activeTab = null;
+let popupSettings = null;
 let ytBound = false;
 
 async function renderMedia() {
@@ -126,8 +127,38 @@ async function renderMedia() {
     list.append(li);
   }
 
-  note.hidden = streams === 0;
-  note.textContent = streams ? 'This page also streams video in pieces (HLS/DASH). Streams like that cannot be saved as one file.' : '';
+  // A streamed (HLS/DASH) video has no single file to grab: Vexrin reads it from the page with yt-dlp instead.
+  if (streams > 0 && isHttpUrl(activeTab?.url) && !isYouTubeVideoUrl(activeTab.url)) {
+    const li = document.createElement('li');
+    const info = document.createElement('div');
+    info.className = 'info';
+    const name = document.createElement('div');
+    name.className = 'name';
+    name.textContent = 'Streamed video on this page';
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.textContent = 'HLS/DASH - saved as one file by Vexrin';
+    info.append(name, meta);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'primary';
+    b.textContent = 'Download';
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      const context = await buildBrowserContext(activeTab.url, activeTab.url);
+      const r = await sendCommand('add_download', {
+        url: activeTab.url, source: 'popup-stream', media: normalizeYouTubeFormat(popupSettings?.youtubeFormat), ...context,
+      });
+      if (r.ok) b.textContent = r.data.duplicate ? 'Queued' : 'Sent';
+      else { b.disabled = false; showMessage(describeError(r.error), true); }
+      refresh();
+    });
+    li.append(info, b);
+    list.append(li);
+  }
+
+  note.hidden = true;
+  note.textContent = '';
 }
 
 function renderYouTube(settings) {
@@ -191,6 +222,7 @@ async function refreshOnce() {
 
 async function init() {
   const settings = await loadSettings();
+  popupSettings = settings;
   $('enabled').checked = settings.enabled;
   $('enabled').addEventListener('change', async (e) => {
     await saveSettings({ enabled: e.target.checked });

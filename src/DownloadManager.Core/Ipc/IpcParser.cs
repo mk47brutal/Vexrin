@@ -78,7 +78,8 @@ public static class IpcParser
     }
 
     /// <summary>
-    /// add_download payload: only url (http/https), optional fileName/referrer/source/media are accepted.
+    /// add_download payload: only url (http/https), optional fileName/referrer/source/media/cookieHeader/userAgent/mime are accepted.
+    /// 'media' asks for the video on that page (any site yt-dlp supports), in one of <see cref="MediaFormats"/>.
     /// Destination paths and any unknown field are rejected - the extension cannot choose where files go.
     /// </summary>
     public static bool TryGetAddDownload(
@@ -132,8 +133,6 @@ public static class IpcParser
         {
             if (mediaEl.ValueKind != JsonValueKind.String || !MediaFormats.IsValid(mediaEl.GetString()))
             { error = new("invalid_media", "'media' must be one of the supported video or audio formats."); return false; }
-            if (!VideoSites.IsVideoPage(uri))
-            { error = new("media_not_supported", "'media' is only supported for YouTube video links."); return false; }
             media = mediaEl.GetString();
         }
 

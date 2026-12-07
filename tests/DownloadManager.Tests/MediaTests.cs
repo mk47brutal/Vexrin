@@ -78,11 +78,12 @@ public class MediaIpcTests
     }
 
     [Fact]
-    public void Media_is_rejected_for_other_sites()
+    public void Media_is_accepted_for_other_sites_since_09()
     {
-        Assert.False(IpcParser.TryGetAddDownload(
-            Payload(new { url = "https://example.com/a.zip", media = "best" }), out _, out var error));
-        Assert.Equal("media_not_supported", error!.Code);
+        // 0.9: yt-dlp also downloads videos from other sites' pages (HLS/DASH players), so 'media' is not YouTube-only.
+        Assert.True(IpcParser.TryGetAddDownload(
+            Payload(new { url = "https://example.com/video-page", media = "best" }), out var add, out _));
+        Assert.Equal("best", add!.Media);
     }
 }
 
@@ -121,7 +122,7 @@ public class MediaManagerTests
     }
 
     [Fact]
-    public async Task Plain_links_have_no_media_format_and_reject_one()
+    public async Task Plain_links_have_no_media_format_unless_one_is_asked_for()
     {
         using var dir = new TempDir();
         var repo = new SqliteDownloadRepository(Path.Combine(dir.Root, "x.sqlite"));
@@ -137,8 +138,11 @@ public class MediaManagerTests
         var item = await manager.AddAsync("https://example.com/a.zip", startNow: false);
         Assert.Null(item.MediaFormat);
 
+        // 0.9: a format turns any page into a media (yt-dlp) download; an unknown format is still rejected.
+        var page = await manager.AddAsync("https://example.com/b", mediaFormat: "best", startNow: false);
+        Assert.Equal("best", page.MediaFormat);
         await Assert.ThrowsAsync<ArgumentException>(() =>
-            manager.AddAsync("https://example.com/b.zip", mediaFormat: "best", startNow: false));
+            manager.AddAsync("https://example.com/c", mediaFormat: "4k-hdr", startNow: false));
     }
 }
 
@@ -325,5 +329,72 @@ public class AppSettingsDesignTests
         Assert.Equal("Dark", new AppSettings { Theme = "Modern" }.Normalized().Theme);
         Assert.Equal("System", new AppSettings { Theme = "Plaid" }.Normalized().Theme);
         Assert.True(new AppSettings().Normalized().EmbedVideoExtras);
+    }
+}
+
+/// <summary>0.9: the media engine (yt-dlp) also handles video pages on other sites, e.g. HLS/DASH players.</summary>
+public class PageVideoTests
+{
+    private sealed class NoopEngine : IDownloadEngine
+    {
+        public Task RunAsync(DownloadItem item, IProgress<DownloadProgress> progress, CancellationToken ct) => Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task Any_page_with_a_format_becomes_a_media_download_named_after_the_site_until_the_title_is_known()
+    {
+        using var dir = new TempDir();
+        var repo = new SqliteDownloadRepository(Path.Combine(dir.Root, "x.sqlite"));
+        await repo.InitializeAsync();
+        var options = new DownloadManagerOptions { DefaultDirectory = Path.Combine(dir.Root, "dl"), TempDirectory = Path.Combine(dir.Root, "tmp") };
+        await using var manager = new DownloadManagerService(repo, new NoopEngine(), options);
+        await manager.InitializeAsync();
+
+        var item = await manager.AddAsync("https://videos.example.com/watch/42?t=5", mediaFormat: "720", startNow: false,
+            browserCookieHeader: "sid=1", browserUserAgent: "UA");
+
+        Assert.Equal("720", item.MediaFormat);
+        Assert.Equal("https://videos.example.com/watch/42?t=5", item.Url);   // not rewritten
+        Assert.Equal("Video from videos.example.com.mp4", item.FileName);
+        Assert.True(MediaFormats.IsPlaceholderName(item.FileName));
+        Assert.Equal("sid=1", item.BrowserCookieHeader);
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            manager.AddAsync("https://videos.example.com/x", mediaFormat: "--exec calc", startNow: false));
+    }
+
+    [Fact]
+    public void Ipc_accepts_media_for_any_http_page_but_still_validates_the_format()
+    {
+        Assert.True(IpcParser.TryGetAddDownload(Json(new { url = "https://videos.example.com/watch/42", media = "best", source = "page-button" }), out var add, out _));
+        Assert.Equal("best", add!.Media);
+        Assert.False(IpcParser.TryGetAddDownload(Json(new { url = "https://videos.example.com/watch/42", media = "--exec calc" }), out _, out var error));
+        Assert.Equal("invalid_media", error!.Code);
+        Assert.False(IpcParser.TryGetAddDownload(Json(new { url = "file:///C:/x.mp4", media = "best" }), out _, out _));
+    }
+
+    private static System.Text.Json.JsonElement Json(object o) =>
+        System.Text.Json.JsonSerializer.SerializeToElement(o);
+
+    [Fact]
+    public void Cookie_file_is_scoped_to_the_page_host_and_skips_bad_cookies()
+    {
+        var text = BrowserContextFiles.BuildCookieFile("https://videos.example.com/watch/42", "sid=abc; theme=dark; bad name=x; =nokey; ctl=a\u0001b")!;
+        var lines = text.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal("# Netscape HTTP Cookie File", lines[0]);
+        Assert.Equal(3, lines.Length);
+        Assert.Equal("videos.example.com\tFALSE\t/\tTRUE\t0\tsid\tabc", lines[1]);
+        Assert.Equal("videos.example.com\tFALSE\t/\tTRUE\t0\ttheme\tdark", lines[2]);
+
+        Assert.Null(BrowserContextFiles.BuildCookieFile("https://videos.example.com/", null));
+        Assert.Null(BrowserContextFiles.BuildCookieFile("https://videos.example.com/", "   "));
+        Assert.Equal("example.org\tFALSE\t/\tFALSE\t0\ta\tb", BrowserContextFiles.BuildCookieFile("http://example.org/", "a=b")!.Split('\n')[1]);
+    }
+
+    [Fact]
+    public void Unsupported_pages_get_a_clear_message()
+    {
+        Assert.Contains("No downloadable video was found", YtDlpEngine.FriendlyError("ERROR: Unsupported URL: https://x.example/"));
+        Assert.Contains("DRM", YtDlpEngine.FriendlyError("ERROR: [generic] This video is DRM protected"));
     }
 }

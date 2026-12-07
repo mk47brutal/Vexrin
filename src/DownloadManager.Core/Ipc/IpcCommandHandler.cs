@@ -99,6 +99,8 @@ public sealed class IpcCommandHandler
                 if (existing is not null)
                     return IpcResponse.Success(req.Id, Describe(existing, duplicate: true));
 
+                // Like IDM: tell the browser when the same file was downloaded before (it is downloaded again, not skipped).
+                var downloadedBefore = _manager.FindCompleted(url) is not null;
                 var item = await _manager.AddAsync(
                     url,
                     fileName: add.FileName,
@@ -109,7 +111,7 @@ public sealed class IpcCommandHandler
                     browserMime: add.Mime,
                     ct: ct).ConfigureAwait(false);
                 _log.LogInformation("Accepted download {Id} from {Source} ({Url})", item.Id, add.Source, UrlValidator.Redact(url));
-                return IpcResponse.Success(req.Id, Describe(item, duplicate: false));
+                return IpcResponse.Success(req.Id, Describe(item, duplicate: false, downloadedBefore));
             }
 
             case "pause_download":
@@ -148,7 +150,7 @@ public sealed class IpcCommandHandler
     }
 
     // Never includes the URL: it may carry signed tokens.
-    private static object Describe(DownloadItem i, bool duplicate) => new
+    private static object Describe(DownloadItem i, bool duplicate, bool downloadedBefore = false) => new
     {
         id = i.Id.ToString("D"),
         fileName = i.FileName,
@@ -160,5 +162,6 @@ public sealed class IpcCommandHandler
         error = i.ErrorMessage,
         media = i.MediaFormat,
         duplicate,
+        downloadedBefore,
     };
 }

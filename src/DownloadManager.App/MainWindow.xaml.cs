@@ -318,6 +318,28 @@ public partial class MainWindow : Window
             wholePlaylist = dialog.IncludePlaylist;
         }
 
+        // Like IDM: links that were already downloaded (and whose file still exists) are not fetched again silently.
+        var downloadedBefore = urls
+            .Select(u => (Url: u, Item: Manager.FindCompleted(u)))
+            .Where(x => x.Item is not null)
+            .ToList();
+        if (downloadedBefore.Count > 0)
+        {
+            var names = string.Join("\n", downloadedBefore.Take(8).Select(x => "  • " + x.Item!.FileName));
+            if (downloadedBefore.Count > 8) names += $"\n  … and {downloadedBefore.Count - 8} more";
+            var answer = MessageBox.Show(this,
+                (downloadedBefore.Count == 1 ? "This file was already downloaded:" : $"{downloadedBefore.Count} of these files were already downloaded:") +
+                $"\n\n{names}\n\nYes: download again (a numbered copy is kept next to the old file)\nNo: skip them\nCancel: add nothing",
+                "Already downloaded", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.No);
+            if (answer == MessageBoxResult.Cancel) return;
+            if (answer == MessageBoxResult.No)
+            {
+                var skip = downloadedBefore.Select(x => x.Url).ToHashSet(StringComparer.Ordinal);
+                urls = urls.Where(u => !skip.Contains(u)).ToArray();
+                if (urls.Length == 0) { UrlBox.Clear(); return; }
+            }
+        }
+
         var errors = new List<string>();
         foreach (var url in urls)
         {

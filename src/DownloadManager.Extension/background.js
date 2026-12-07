@@ -197,39 +197,40 @@ async function handlePageButton(msg, sender) {
   const settings = await loadSettings();
   if (!settings.enabled) return { ok: false, message: 'Vexrin integration is off.' };
 
+  const pageUrl = isHttpUrl(msg.pageUrl) ? msg.pageUrl : sender.tab?.url;
   if (msg.kind !== 'image') {
-    const pageUrl = [msg.pageUrl, sender.tab?.url].find((u) => isYouTubeVideoUrl(u));
-    if (pageUrl) {
-      const r = await sendYouTube(pageUrl, settings.youtubeFormat, 'page-button');
-      return { ok: r.ok, message: r.message };
-    }
+    const youtube = [msg.pageUrl, sender.tab?.url].find((u) => isYouTubeVideoUrl(u));
+    if (youtube) return sendMediaPage(youtube, settings.youtubeFormat, 'page-button');
   }
 
-  let url = isHttpUrl(msg.url) ? msg.url : '';
-  if (!url || isStreamingManifest(url)) {
-    const kind = msg.kind === 'image' ? undefined : 'video';
-    const best = kind ? pickBest((await getCaptures(sender.tab?.id)).items, kind) ?? pickBest((await getCaptures(sender.tab?.id)).items, 'audio') : undefined;
-    if (!best) {
-      return { ok: false, message: msg.kind === 'image'
-        ? 'This image has no downloadable address.'
-        : 'No video file found. Play it for a few seconds and try again (streams/DRM cannot be saved).' };
-    }
-    url = best.url;
+  let url = isHttpUrl(msg.url) && !isStreamingManifest(msg.url) ? msg.url : '';
+  if (!url && msg.kind !== 'image') {
+    // A blob: or HLS/DASH player: prefer a whole file the page loaded (faster, multi-connection); otherwise let
+    // Vexrin read the video from the page itself with yt-dlp, like IDM does for streamed video.
+    const { items } = await getCaptures(sender.tab?.id);
+    url = (pickBest(items, 'video') ?? pickBest(items, 'audio'))?.url ?? '';
+    if (!url && isHttpUrl(pageUrl)) return sendMediaPage(pageUrl, settings.youtubeFormat, 'page-button');
   }
+  if (!url) return { ok: false, message: 'This image has no downloadable address.' };
 
-  const referrer = isHttpUrl(msg.pageUrl) ? msg.pageUrl : sender.tab?.url;
-  const r = await addDownload(url, 'page-button', referrer);
-  if (r.ok) return { ok: true, message: r.data.duplicate ? 'Already in Vexrin' : 'Sent to Vexrin' };
-  return { ok: false, message: describeError(r.error) };
+  return reply(await addDownload(url, 'page-button', pageUrl));
 }
 
-async function sendYouTube(url, format, source) {
-  const link = canonicalYouTubeUrl(url);
-  if (!link) return { ok: false, message: 'This is not a YouTube video link.' };
+/** Popup / notification text for an add_download result. */
+function reply(r) {
+  if (!r.ok) return { ok: false, message: describeError(r.error) };
+  if (r.data.duplicate) return { ok: true, message: 'Already in Vexrin' };
+  return { ok: true, message: r.data.downloadedBefore ? 'Sent to Vexrin (downloaded before)' : 'Sent to Vexrin' };
+}
 
-  const r = await sendCommand('add_download', { url: link, media: normalizeYouTubeFormat(format), source });
-  if (r.ok) return { ok: true, message: r.data.duplicate ? 'Already in Vexrin' : 'Sent to Vexrin' };
-  return { ok: false, message: describeError(r.error) };
+/**
+ * Asks Vexrin to download the video on a page with yt-dlp: YouTube, or any other site whose player streams
+ * (HLS/DASH) or plays from a blob: URL. The page's cookies and user agent go along, so signed-in videos work.
+ */
+async function sendMediaPage(url, format, source) {
+  const link = isYouTubeVideoUrl(url) ? canonicalYouTubeUrl(url) : (isHttpUrl(url) ? url : '');
+  if (!link) return { ok: false, message: 'This page has no address Vexrin can open.' };
+  return reply(await addDownload(link, source, url, { media: normalizeYouTubeFormat(format) }));
 }
 
 async function sendUrls(urls, source, referrer) {
@@ -247,11 +248,13 @@ async function sendUrls(urls, source, referrer) {
 
   let added = 0;
   let duplicates = 0;
+  let again = 0;
   let lastError = null;
   for (const url of list) {
     const r = await addDownload(url, source, referrer);
     if (r.ok) {
       if (r.data.duplicate) duplicates++; else added++;
+      if (r.data.downloadedBefore) again++;
     } else {
       lastError = r.error;
       // Every remaining link would fail the same way; stop instead of waiting on the host once per link.
@@ -265,6 +268,7 @@ async function sendUrls(urls, source, referrer) {
     const parts = [];
     if (added) parts.push(`${added} added`);
     if (duplicates) parts.push(`${duplicates} already queued`);
+    if (again) parts.push(`${again} downloaded before`);
     if (lastError) parts.push('some failed: ' + describeError(lastError));
     notify('Vexrin', parts.join(', '));
   }
@@ -282,7 +286,7 @@ async function runScan(tabId, func) {
 function explainNoMedia(scan) {
   if (scan?.drm) return 'This page uses DRM-protected media. Vexrin cannot and will not download it.';
   if (scan && (scan.blobCount > 0 || scan.manifestCount > 0)) {
-    return 'This page streams video in encrypted or segmented pieces (blob/HLS/DASH). Ordinary HTTP downloads cannot capture it.';
+    return 'This page streams its video. Use "Download media with Vexrin" on the video, or the button over it.';
   }
   return 'No directly downloadable audio or video was found on this page.';
 }
@@ -296,7 +300,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
       return;
     }
     const url = menuId === MENU.ytLink ? info.linkUrl : (info.pageUrl ?? tab?.url);
-    const r = await sendYouTube(url, ytFormat, 'context-menu');
+    const r = await sendMediaPage(url, ytFormat, 'context-menu');
     if (!r.ok) notify('Could not send to Vexrin', r.message);
     else if (settings.notifyOnSend) notify('Vexrin', r.message);
     return;
@@ -309,10 +313,11 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 
     case MENU.media: {
       const src = info.srcUrl ?? '';
-      if (src.startsWith('blob:')) {
-        notify('Cannot download this media', 'The page plays it from a blob: URL that only exists inside the page.');
-      } else if (isStreamingManifest(src)) {
-        notify('Cannot download this media', 'This is a streaming playlist (HLS/DASH), not a single file.');
+      if (src.startsWith('blob:') || isStreamingManifest(src) || !isHttpUrl(src)) {
+        // Streamed video: download it from the page with yt-dlp instead.
+        const settings = await loadSettings();
+        const r = await sendMediaPage(info.pageUrl ?? tab?.url, settings.youtubeFormat, 'context-menu');
+        notify(r.ok ? 'Vexrin' : 'Could not send to Vexrin', r.message);
       } else {
         await sendUrls([src], 'context-menu', info.pageUrl);
       }
@@ -329,7 +334,11 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     case MENU.page: {
       const scan = tab?.id != null ? await runScan(tab.id, collectMediaOnPage) : undefined;
       if (scan?.urls?.length) await sendUrls(scan.urls, 'page-scan', tab?.url);
-      else notify('No downloadable media', explainNoMedia(scan));
+      else if (scan && !scan.drm && (scan.blobCount > 0 || scan.manifestCount > 0) && isHttpUrl(tab?.url)) {
+        const settings = await loadSettings();
+        const r = await sendMediaPage(tab.url, settings.youtubeFormat, 'page-scan');
+        notify(r.ok ? 'Vexrin' : 'Could not send to Vexrin', r.message);
+      } else notify('No downloadable media', explainNoMedia(scan));
       break;
     }
 

@@ -29,6 +29,18 @@
 - IDM-style free-updates window: keys can carry an "updates until" date (default 3 years for lifetime keys). Builds released after it ask for a renewal; the release date comes from `<ReleaseDate>` in `Directory.Build.props`.
 - License issuer: `--machine-id`, `--product`, `--updates-years` and `--verify`. `docs/LICENSING.md` rewritten (it described a 14-day trial; the code used 49 days plus streak bonuses).
 
+**New in 0.9**
+- Streamed video like IDM: players that use HLS/DASH or a `blob:` URL are downloaded from the page with yt-dlp (most video sites), from the page button, the right-click menu, "Find downloadable media" and the popup. A whole file the page already loaded is still preferred. The page's cookies are passed in a temporary cookie file limited to that site.
+- Already downloaded: adding a link whose finished file still exists asks to download again, skip, or cancel. Browser hand-offs are still downloaded, and the notification says "downloaded before".
+- Stalled connections no longer hang a download forever: 30 s without data (60 s for the first answer) counts as a dropped connection and is retried from where it stopped.
+
+**Fixes from the 0.9 review**
+- Installer registers the browser host machine-wide; uninstall removes it whichever administrator account runs it.
+- Partial files go to `%LocalAppData%\Vexrin\Temp`; "Start with Windows" uses the name the uninstaller removes.
+- Everything users see says Vexrin (tray, license window, options, extension setup, store and privacy texts, website links).
+- The popup keeps one native-host process open instead of starting one every 2 seconds; license checks are cached for 5 seconds.
+- Every PR now builds the installer, portable zip and Edge package and runs a real native-host ping and registration test on Windows. Releases take their release date from the tagged commit.
+
 **Release**
 - One version (0.9) for the app, native host, extension manifest, installer, portable ZIP, Edge ZIP and artifact names (`Directory.Build.props` is the single source). Stale 1.x defaults removed.
 - `scripts/validate-release.mjs` checks versions, the `com.fetchly.nativehost` name and the extension ID; it runs in the build and release workflows together with the extension tests. The release workflow checks out the tag it releases and fails if the installer cannot be built.

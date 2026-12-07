@@ -1,9 +1,21 @@
 namespace DownloadManager.Core;
 
-/// <summary>The video / audio choices offered for YouTube downloads. The ids are part of the browser protocol.</summary>
+/// <summary>
+/// The video / audio choices for media downloads (YouTube, and video pages on other sites that yt-dlp supports, such
+/// as players that stream HLS/DASH). The ids are part of the browser protocol.
+/// </summary>
 public static class MediaFormats
 {
     public const string Best = "best";
+
+    // A media download is named after its title once yt-dlp has read it; until then it carries one of these names.
+    public const string YouTubePlaceholderPrefix = "YouTube ";
+    public const string PagePlaceholderPrefix = "Video from ";
+
+    public static bool IsPlaceholderName(string? fileName) =>
+        fileName is not null &&
+        (fileName.StartsWith(YouTubePlaceholderPrefix, StringComparison.Ordinal) ||
+         fileName.StartsWith(PagePlaceholderPrefix, StringComparison.Ordinal));
 
     public sealed record Option(string Id, string Label, bool AudioOnly, string Extension);
 
