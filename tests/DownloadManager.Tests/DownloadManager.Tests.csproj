@@ -12,6 +12,10 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The key-making code shared by the license issuer and the License Generator window. -->
+    <Compile Include="..\..\tools\Fetchly.LicenseIssuer\LicenseFactory.cs" Link="LicenseFactory.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\DownloadManager.Core\DownloadManager.Core.csproj" />
     <ProjectReference Include="..\..\src\DownloadManager.Networking\DownloadManager.Networking.csproj" />
     <ProjectReference Include="..\..\src\DownloadManager.Storage\DownloadManager.Storage.csproj" />
