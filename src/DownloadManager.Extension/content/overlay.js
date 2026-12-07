@@ -78,6 +78,26 @@
     return null;
   }
 
+  /**
+   * The largest visible video whose box contains the point, described, or null. Only looks at the page's own
+   * <video> elements (cheap even on large pages); videos inside shadow roots are found by elementsAt.
+   */
+  function videoAt(x, y) {
+    const videos = document.getElementsByTagName('video');
+    let best = null;
+    let bestArea = 0;
+    for (const v of videos) {
+      const r = v.getBoundingClientRect();
+      if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
+      const style = getComputedStyle(v);
+      if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0) continue;
+      const t = describe(v);
+      const area = r.width * r.height;
+      if (t && area > bestArea) { best = t; bestArea = area; }
+    }
+    return best;
+  }
+
   function sourceOf(t) {
     const src = t.el.currentSrc || t.el.src || '';
     return /^https?:/i.test(src) ? src : '';
@@ -130,6 +150,10 @@
       const t = describe(el);
       if (t) { show(t); return; }
     }
+    // Players such as YouTube's cover the <video> with control layers, and a video (or a parent) with
+    // pointer-events:none never shows up in elementsFromPoint. Fall back to where videos are on screen.
+    const video = videoAt(e.clientX, e.clientY);
+    if (video) { show(video); return; }
     if (target) hide(false);
   }, { passive: true, capture: true });
 
