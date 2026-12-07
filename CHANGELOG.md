@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.5.1 — Download button on YouTube
+- Fixed: the "Download with Vexrin" button did not appear over YouTube videos (and other players that cover the video with their own control layers or make it ignore the mouse). The button now also finds the video by its position on screen.
+
 ## 1.5.0 — Browser integration, streamed video, updates and licensing
 **Browser extension**
 - Fixed: files whose type is only known from the browser's file name (signed or extension-less URLs) were never recognised, so downloads that should have gone to Vexrin stayed in the browser.
