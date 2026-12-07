@@ -89,7 +89,28 @@ iwIDAQAB
     /// </summary>
     public string MachineId => _machineId.Value;
 
-    public LicenseState Current => Evaluate(DateTimeOffset.UtcNow);
+    /// <summary>
+    /// The state now. Cached for a few seconds: it is asked for on every add, status poll and UI refresh, and each
+    /// evaluation reads three trial copies and verifies the key signature. Activating a key refreshes it at once.
+    /// </summary>
+    public LicenseState Current
+    {
+        get
+        {
+            lock (_gate)
+            {
+                var now = DateTimeOffset.UtcNow;
+                if (_cached is not null && now >= _cachedAt && now - _cachedAt < CacheFor) return _cached;
+                _cached = Evaluate(now);
+                _cachedAt = now;
+                return _cached;
+            }
+        }
+    }
+
+    private static readonly TimeSpan CacheFor = TimeSpan.FromSeconds(5);
+    private LicenseState? _cached;
+    private DateTimeOffset _cachedAt;
 
     public LicenseState Evaluate(DateTimeOffset now)
     {
@@ -157,6 +178,7 @@ iwIDAQAB
                 var temp = _licensePath + ".tmp";
                 File.WriteAllText(temp, NormalizeKey(licenseText) + Environment.NewLine, new UTF8Encoding(false));
                 File.Move(temp, _licensePath, true);
+                _cached = null;
                 message = payload!.ExpiresAt is null ? "License activated." : $"License activated until {payload.ExpiresAt:yyyy-MM-dd}.";
                 return true;
             }

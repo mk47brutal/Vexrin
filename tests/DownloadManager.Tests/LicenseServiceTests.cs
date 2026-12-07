@@ -295,4 +295,16 @@ public class LicenseServiceTests : IDisposable
         var service = NewService(releaseDate: T0.AddYears(20));
         Assert.True(service.TryActivate(Issue(null), out _));
     }
+
+    [Fact]
+    public void Current_IsCached_ButActivationShowsImmediately()
+    {
+        var service = NewService();
+        var first = service.Current;
+        Assert.True(first.IsTrial);
+        Assert.True(ReferenceEquals(first, service.Current));      // cached: no second evaluation
+
+        Assert.True(service.TryActivate(Issue(null), out _));
+        Assert.True(service.Current.IsLicensed);                    // not stale after activating
+    }
 }

@@ -35,6 +35,14 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
+      - name: Release date from the tagged commit
+        shell: pwsh
+        run: |
+          # Licenses with a free-updates window compare against this date (see docs/LICENSING.md).
+          $date = git log -1 --format=%cs
+          "ReleaseDate=$date" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "Release date: $date"
+
       - name: Verify the tag matches every version in the repo
         shell: pwsh
         run: |

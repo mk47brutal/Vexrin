@@ -67,6 +67,61 @@ export async function sendCommand(command, payload = {}, { timeoutMs, send = def
   }
 }
 
+/**
+ * One native-host process for many requests (chrome.runtime.connectNative), for pages that talk to the host
+ * repeatedly such as the popup, which refreshes every 2 s. sendNativeMessage would start a new host process for every
+ * request. Replies are matched to requests by id. If the host disconnects, waiting requests fail with the browser's
+ * reason (so errors are classified as before) and the next request opens a new connection.
+ * `connect` is injectable for tests.
+ */
+export function createNativeSession(connect = () => globalThis.chrome.runtime.connectNative(HOST_NAME)) {
+  let port = null;
+  const pending = new Map();
+
+  function failAll(message) {
+    for (const { reject } of pending.values()) reject(new Error(message));
+    pending.clear();
+  }
+
+  function open() {
+    const p = connect();
+    p.onMessage.addListener((msg) => {
+      const waiter = msg && typeof msg.id === 'string' ? pending.get(msg.id) : undefined;
+      if (!waiter) return;                       // late reply to a request that already timed out
+      pending.delete(msg.id);
+      waiter.resolve(msg);
+    });
+    p.onDisconnect.addListener(() => {
+      const reason = globalThis.chrome?.runtime?.lastError?.message ?? 'Native host disconnected.';
+      if (port === p) port = null;
+      failAll(reason);
+    });
+    return p;
+  }
+
+  function send(request) {
+    return new Promise((resolve, reject) => {
+      try {
+        port ??= open();
+        pending.set(request.id, { resolve, reject });
+        port.postMessage(request);
+      } catch (err) {
+        pending.delete(request.id);
+        port = null;
+        reject(err);
+      }
+    });
+  }
+
+  function close() {
+    try { port?.disconnect(); } catch { /* already closed */ }
+    port = null;
+    failAll('Native host connection closed.');
+  }
+
+  return { send, close, get pendingCount() { return pending.size; } };
+}
+
 /** Short human text for an error code, for popups and notifications. */
 export function describeError(error) {
   switch (error?.code) {

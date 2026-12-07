@@ -1,5 +1,10 @@
 import { loadSettings, saveSettings } from './lib/settings.js';
-import { sendCommand, describeError } from './lib/native.js';
+import { sendCommand as sendOnce, describeError, createNativeSession } from './lib/native.js';
+
+// The popup refreshes every 2 s: keep one native-host process for its lifetime instead of starting one per request.
+const session = createNativeSession();
+const sendCommand = (command, payload = {}, options = {}) => sendOnce(command, payload, { ...options, send: session.send });
+addEventListener('pagehide', () => session.close());
 import { isHttpUrl } from './lib/eligibility.js';
 import { buildBrowserContext } from './lib/context.js';
 import { getCaptures } from './lib/captures.js';
