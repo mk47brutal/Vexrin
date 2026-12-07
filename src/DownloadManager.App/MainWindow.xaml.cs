@@ -540,6 +540,40 @@ public partial class MainWindow : Window
     private async void Restart_Click(object sender, RoutedEventArgs e) =>
         await ForSelectedAsync(i => i.Status == DownloadStatus.Completed ? Task.CompletedTask : Manager.RestartAsync(i.Id));
 
+    private async void RefreshAddress_Click(object sender, RoutedEventArgs e)
+    {
+        var item = Selected().FirstOrDefault();
+        if (item is null) { Info("Select a download first."); return; }
+        if (item.Status == DownloadStatus.Completed) { Info("This download has already finished."); return; }
+        if (item.MediaFormat is not null) { Info("Video downloads find their own address. Use Resume instead."); return; }
+
+        string? clipboardLink = null;
+        try { if (Clipboard.ContainsText()) clipboardLink = LinkExtractor.Find(Clipboard.GetText()).FirstOrDefault(); }
+        catch (Exception) { /* the clipboard can be busy */ }
+
+        var dialog = new RefreshAddressWindow(item.FileName, clipboardLink) { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            if (dialog.FromBrowser)
+            {
+                Manager.BeginAddressRefresh(item.Id);
+                var page = item.Referrer ?? item.Url;   // both were validated as http(s) when the download was added
+                Process.Start(new ProcessStartInfo(page) { UseShellExecute = true });
+                Info($"Click the download link for \"{item.FileName}\" again in your browser within 10 minutes. " +
+                     "Vexrin will use the new link and continue the download.");
+            }
+            else
+            {
+                await Manager.RefreshAddressAsync(item.Id, dialog.NewUrl);
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "Refresh download address", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     private async void Delete_Click(object sender, RoutedEventArgs e) => await DeleteSelectedAsync();
 
     private async Task DeleteSelectedAsync()

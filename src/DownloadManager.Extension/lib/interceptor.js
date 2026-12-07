@@ -98,8 +98,9 @@ export function createInterceptor({
         await removeFromBrowser(id);
         if (settings.notifyOnSend) {
           notify(
-            result.data?.duplicate ? 'Already in Vexrin'
-              : result.data?.downloadedBefore ? 'Sent to Vexrin (downloaded before)' : 'Sent to Vexrin',
+            result.data?.refreshed ? 'Download address updated in Vexrin'
+              : result.data?.duplicate ? 'Already in Vexrin'
+                : result.data?.downloadedBefore ? 'Sent to Vexrin (downloaded before)' : 'Sent to Vexrin',
             result.data?.fileName || verdict.fileName || 'Download added',
           );
         }

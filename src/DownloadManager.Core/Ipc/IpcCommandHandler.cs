@@ -92,6 +92,23 @@ public sealed class IpcCommandHandler
                 if (!IpcParser.TryGetAddDownload(req.Payload, out var add, out var err))
                     return IpcResponse.Fail(req.Id, err);
 
+                // "Refresh download address": the user re-clicked the link in the browser for a download whose
+                // address expired. Give that download the new link and resume it instead of starting a new one.
+                if (add.Media is null && _manager.FindAwaitingAddress(add.FileName, add.Url) is { } waiting)
+                {
+                    try
+                    {
+                        var refreshed = await _manager.RefreshAddressAsync(waiting.Id, add.Url.AbsoluteUri, add.Referrer,
+                            add.CookieHeader, add.UserAgent, ct: ct).ConfigureAwait(false);
+                        return IpcResponse.Success(req.Id, Describe(refreshed, duplicate: false, refreshed: true));
+                    }
+                    catch (InvalidOperationException ex)
+                    {
+                        // Not the same file after all: add it as a normal new download below.
+                        _log.LogInformation("Address refresh for {Id} not applied: {Reason}", waiting.Id, ex.Message);
+                    }
+                }
+
                 // Prevent duplicates: the same URL already waiting or transferring is reused, not queued twice.
                 var url = VideoSites.TryGetVideoId(add.Url, out var videoId)
                     ? VideoSites.CanonicalUrl(videoId)
@@ -179,7 +196,7 @@ public sealed class IpcCommandHandler
     }
 
     // Never includes the URL: it may carry signed tokens.
-    private static object Describe(DownloadItem i, bool duplicate, bool downloadedBefore = false) => new
+    private static object Describe(DownloadItem i, bool duplicate, bool downloadedBefore = false, bool refreshed = false) => new
     {
         id = i.Id.ToString("D"),
         fileName = i.FileName,
@@ -192,5 +209,6 @@ public sealed class IpcCommandHandler
         media = i.MediaFormat,
         duplicate,
         downloadedBefore,
+        refreshed,
     };
 }

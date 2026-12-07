@@ -53,3 +53,13 @@ public sealed class MediaToolsNotReadyException : Exception
 {
     public MediaToolsNotReadyException(string message) : base(message) { }
 }
+
+/// <summary>Engines that can tell how big the file behind a link is, without downloading it.</summary>
+public interface IAddressProbe
+{
+    /// <summary>
+    /// Total size of the file at <paramref name="url"/>, requested with the browser context of <paramref name="context"/>.
+    /// Null when the server does not say. Throws <see cref="DownloadException"/> when the link does not work.
+    /// </summary>
+    Task<long?> GetTotalSizeAsync(DownloadItem context, Uri url, CancellationToken ct);
+}

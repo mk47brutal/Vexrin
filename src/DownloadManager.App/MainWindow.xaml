@@ -329,6 +329,7 @@
                                 <MenuItem Header="Resume / Retry" Click="Resume_Click" />
                                 <MenuItem Header="Pause" Click="Pause_Click" />
                                 <MenuItem Header="Restart from beginning" Click="Restart_Click" />
+                                <MenuItem Header="Refresh download address..." Click="RefreshAddress_Click" />
                                 <MenuItem x:Name="MoveMenu" Header="Move to queue" SubmenuOpened="MoveMenu_Opened">
                                     <MenuItem Header="(loading)" />
                                 </MenuItem>

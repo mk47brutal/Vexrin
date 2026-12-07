@@ -14,7 +14,7 @@ namespace DownloadManager.Networking;
 /// If the server ignores a Range, answers with the wrong range, or the resource changed, partial data is
 /// discarded and the download restarts - incompatible bytes are never combined.
 /// </summary>
-public sealed class HttpDownloadEngine : IDownloadEngine
+public sealed class HttpDownloadEngine : IDownloadEngine, IAddressProbe
 {
     private const int BufferSize = 81920;
     private static readonly TimeSpan ReportInterval = TimeSpan.FromMilliseconds(200);
@@ -465,6 +465,19 @@ public sealed class HttpDownloadEngine : IDownloadEngine
     // ==================================================================
     // Shared helpers
     // ==================================================================
+
+    public async Task<long?> GetTotalSizeAsync(DownloadItem context, Uri url, CancellationToken ct)
+    {
+        using var probe = new HttpRequestMessage(HttpMethod.Get, url);
+        ApplyBrowserContext(probe, context);
+        probe.Headers.Range = new RangeHeaderValue(0, 0);
+        using var response = await SendWithTimeoutAsync(probe, ct).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode) throw HttpFailure(response);
+        EnsureNotWebPage(response, context);
+        if (response.StatusCode == HttpStatusCode.PartialContent)
+            return response.Content.Headers.ContentRange?.Length;
+        return response.Content.Headers.ContentLength;   // server ignored Range: the whole length is the size
+    }
 
     private async Task<HttpResponseMessage> SendWithTimeoutAsync(HttpRequestMessage request, CancellationToken ct)
     {

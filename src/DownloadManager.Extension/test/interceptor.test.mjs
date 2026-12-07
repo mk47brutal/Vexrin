@@ -158,3 +158,10 @@ test('erasing a download forgets it', async () => {
   r.interceptor.onErased(7);
   assert.equal(await r.interceptor.intercept(file()), 'kept'); // a new download that reuses the id is evaluated afresh
 });
+
+test('a hand-off that refreshed a waiting download says so', async () => {
+  const r = rig({ result: { ok: true, data: { refreshed: true, fileName: 'a.zip' } } });
+  assert.equal(await r.interceptor.intercept(file()), 'accepted');
+  assert.deepEqual(r.log.find((e) => e[0] === 'notify').slice(1), ['Download address updated in Vexrin', 'a.zip']);
+  assert.equal(r.count('cancel'), 1);   // the browser's copy is dropped: Vexrin continues the original download
+});

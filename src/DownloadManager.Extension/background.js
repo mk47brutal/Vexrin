@@ -219,6 +219,7 @@ async function handlePageButton(msg, sender) {
 /** Popup / notification text for an add_download result. */
 function reply(r) {
   if (!r.ok) return { ok: false, message: describeError(r.error) };
+  if (r.data.refreshed) return { ok: true, message: 'Download address updated in Vexrin' };
   if (r.data.duplicate) return { ok: true, message: 'Already in Vexrin' };
   return { ok: true, message: r.data.downloadedBefore ? 'Sent to Vexrin (downloaded before)' : 'Sent to Vexrin' };
 }
