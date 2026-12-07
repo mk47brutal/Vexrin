@@ -80,4 +80,13 @@ public class LicenseFactoryTests : IDisposable
         Assert.Contains("BEGIN PUBLIC KEY", LicenseService.PublicKeyPem);
         Assert.Equal(8, LicenseFactory.Fingerprint(LicenseService.PublicKeyPem).Length);
     }
+
+    [Fact]
+    public void Choosing_the_public_key_file_gives_a_clear_error_not_a_crash()
+    {
+        var ex = Assert.Throws<ArgumentException>(() => LicenseFactory.PublicKeyFromPrivate(_pair.PublicPem));
+        Assert.Contains("public key", ex.Message);
+        Assert.Throws<ArgumentException>(() => LicenseFactory.Issue(new LicenseRequest("A", 0, 0), _pair.PublicPem));
+        Assert.Throws<ArgumentException>(() => LicenseFactory.PublicKeyFromPrivate("not a key"));
+    }
 }

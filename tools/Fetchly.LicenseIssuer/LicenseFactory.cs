@@ -42,10 +42,21 @@ public static class LicenseFactory
         return (rsa.ExportRSAPrivateKeyPem(), rsa.ExportSubjectPublicKeyInfoPem());
     }
 
+    /// <summary>The public half of a private key. Throws <see cref="ArgumentException"/> for a public key or anything else.</summary>
     public static string PublicKeyFromPrivate(string privatePem)
     {
         using var rsa = RSA.Create();
-        rsa.ImportFromPem(privatePem);
+        try
+        {
+            rsa.ImportFromPem(privatePem);
+            rsa.ExportRSAPrivateKey();   // throws when the file holds only a public key
+        }
+        catch (CryptographicException)
+        {
+            throw new ArgumentException(privatePem.Contains("PUBLIC KEY", StringComparison.Ordinal)
+                ? "This is the public key. Choose fetchly-license-private.pem instead."
+                : "This file is not an RSA private key.");
+        }
         return rsa.ExportSubjectPublicKeyInfoPem();
     }
 
@@ -73,6 +84,7 @@ public static class LicenseFactory
 
         var json = JsonSerializer.SerializeToUtf8Bytes(
             new Payload(request.Product, customer, issuedAt, expiresAt, keyId, machineId, updatesUntil), Json);
+        PublicKeyFromPrivate(privatePem);   // clear error for a public key or a damaged file
         using var rsa = RSA.Create();
         rsa.ImportFromPem(privatePem);
         var signature = rsa.SignData(json, HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
