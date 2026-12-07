@@ -5,9 +5,9 @@ namespace DownloadManager.NativeHost;
 /// <summary>Validates one browser message and produces the reply bytes. Contains no I/O of its own besides forwarding.</summary>
 public sealed class HostMessageProcessor
 {
-    /// <summary>Release version of this build (kept in Directory.Build.props), e.g. "0.9".</summary>
+    /// <summary>Release version of this build (kept in Directory.Build.props), e.g. "1.5.0".</summary>
     public static readonly string HostVersion =
-        typeof(HostMessageProcessor).Assembly.GetName().Version?.ToString(2) ?? "0.9";
+        typeof(HostMessageProcessor).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
     private readonly AppForwarder _forwarder;
 
     public HostMessageProcessor(AppForwarder forwarder) => _forwarder = forwarder;

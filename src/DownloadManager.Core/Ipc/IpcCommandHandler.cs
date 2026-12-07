@@ -30,7 +30,7 @@ public sealed class IpcCommandHandler
         _manager = manager;
         _options = options;
         _openFolder = openFolder;
-        _appVersion = appVersion ?? typeof(IpcCommandHandler).Assembly.GetName().Version?.ToString(2) ?? "0.9";
+        _appVersion = appVersion ?? typeof(IpcCommandHandler).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
         _license = license;
         _log = logger ?? NullLogger.Instance;
     }

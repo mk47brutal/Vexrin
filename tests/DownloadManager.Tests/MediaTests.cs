@@ -80,7 +80,7 @@ public class MediaIpcTests
     [Fact]
     public void Media_is_accepted_for_other_sites_since_09()
     {
-        // 0.9: yt-dlp also downloads videos from other sites' pages (HLS/DASH players), so 'media' is not YouTube-only.
+        // 1.5.0: yt-dlp also downloads videos from other sites' pages (HLS/DASH players), so 'media' is not YouTube-only.
         Assert.True(IpcParser.TryGetAddDownload(
             Payload(new { url = "https://example.com/video-page", media = "best" }), out var add, out _));
         Assert.Equal("best", add!.Media);
@@ -138,7 +138,7 @@ public class MediaManagerTests
         var item = await manager.AddAsync("https://example.com/a.zip", startNow: false);
         Assert.Null(item.MediaFormat);
 
-        // 0.9: a format turns any page into a media (yt-dlp) download; an unknown format is still rejected.
+        // 1.5.0: a format turns any page into a media (yt-dlp) download; an unknown format is still rejected.
         var page = await manager.AddAsync("https://example.com/b", mediaFormat: "best", startNow: false);
         Assert.Equal("best", page.MediaFormat);
         await Assert.ThrowsAsync<ArgumentException>(() =>
@@ -332,7 +332,7 @@ public class AppSettingsDesignTests
     }
 }
 
-/// <summary>0.9: the media engine (yt-dlp) also handles video pages on other sites, e.g. HLS/DASH players.</summary>
+/// <summary>1.5.0: the media engine (yt-dlp) also handles video pages on other sites, e.g. HLS/DASH players.</summary>
 public class PageVideoTests
 {
     private sealed class NoopEngine : IDownloadEngine

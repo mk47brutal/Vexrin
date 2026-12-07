@@ -8,7 +8,7 @@ internal static class StartupRegistration
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     // Must match the value the uninstaller removes (installer/Fetchly.iss).
     private const string ValueName = "Vexrin";
-    // Written by builds before 0.9; removed so Windows does not try to start a path that no longer exists.
+    // Written by builds before 1.5.0; removed so Windows does not try to start a path that no longer exists.
     private const string LegacyValueName = "Fetchly";
 
     public static void Set(bool enabled)

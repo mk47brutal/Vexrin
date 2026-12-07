@@ -1,6 +1,6 @@
 ; Inno Setup script for Vexrin. Build with scripts\build-installer.ps1.
 #ifndef AppVersion
-  #define AppVersion "0.9"
+  #define AppVersion "1.5.0"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\artifacts"
@@ -53,7 +53,7 @@ Name: "{group}\Uninstall Vexrin"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\Vexrin"; Filename: "{app}\Vexrin.exe"; Tasks: desktopicon
 
 [Run]
-; Remove the per-user registration written by installers before 0.9 (as the user who is installing), then register
+; Remove the per-user registration written by installers before 1.5.0 (as the user who is installing), then register
 ; the native host machine-wide (HKLM, manifest in {app}). Machine scope works for every Windows account, and the
 ; uninstaller can remove it whichever administrator account confirms the uninstall.
 Filename: "powershell.exe"; \
