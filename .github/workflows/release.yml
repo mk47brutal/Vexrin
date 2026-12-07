@@ -10,7 +10,7 @@ on:
   push:
     tags:
       - "v*"
-      - "0.*"
+      - "[0-9]*"   # plain version tags such as 1.5.0
 
 permissions:
   contents: write
