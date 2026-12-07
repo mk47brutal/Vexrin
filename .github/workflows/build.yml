@@ -53,3 +53,12 @@ jobs:
         with:
           name: Vexrin-packages
           path: artifacts/installer
+      # The seller's License Generator (no keys inside: it asks for the private key file).
+      - name: Build License Generator
+        shell: pwsh
+        run: .\scripts\build-license-generator.ps1
+      - name: Upload License Generator
+        uses: actions/upload-artifact@v5
+        with:
+          name: Vexrin-LicenseGenerator
+          path: artifacts/tools/Vexrin.LicenseGenerator.exe
