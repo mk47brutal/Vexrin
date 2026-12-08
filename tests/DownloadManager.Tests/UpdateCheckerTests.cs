@@ -54,6 +54,10 @@ public class UpdateCheckerTests
         public string Base { get; }
         public byte[] Installer { get; set; } = Encoding.ASCII.GetBytes(new string('x', 5000));
         public string Release { get; set; } = "";
+        /// <summary>latest.json of the newest release; null = that release has none (404).</summary>
+        public string? Manifest { get; set; }
+        public int ApiStatus { get; set; } = 200;
+        public int ApiCalls;
         public FakeGitHub()
         {
             var port = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
@@ -67,7 +71,20 @@ public class UpdateCheckerTests
                 {
                     HttpListenerContext c;
                     try { c = await _listener.GetContextAsync(); } catch { return; }
-                    var body = c.Request.Url!.AbsolutePath.EndsWith("/releases/latest") ? Encoding.UTF8.GetBytes(Release) : Installer;
+                    var path = c.Request.Url!.AbsolutePath;
+                    byte[] body;
+                    if (path.EndsWith("/releases/latest/download/latest.json"))
+                    {
+                        if (Manifest is null) { c.Response.StatusCode = 404; c.Response.Close(); continue; }
+                        body = Encoding.UTF8.GetBytes(Manifest);
+                    }
+                    else if (path.EndsWith("/releases/latest"))
+                    {
+                        Interlocked.Increment(ref ApiCalls);
+                        c.Response.StatusCode = ApiStatus;
+                        body = Encoding.UTF8.GetBytes(ApiStatus == 200 ? Release : "{\"message\":\"API rate limit exceeded\"}");
+                    }
+                    else body = Installer;
                     c.Response.ContentLength64 = body.Length;
                     await c.Response.OutputStream.WriteAsync(body);
                     c.Response.Close();
@@ -101,5 +118,66 @@ public class UpdateCheckerTests
 
         // same version as installed: nothing to do
         Assert.Null(await new UpdateChecker(http, new Version(0, 10), apiBase: new Uri(gh.Base), allowedDownloadPrefix: gh.Base + "dl/").CheckAsync());
+    }
+
+    private static string ManifestJson(string tag, string installer, long size, string sha, string? version = null) =>
+        System.Text.Json.JsonSerializer.Serialize(new { version, tag, installer, size, sha256 = sha });
+
+    [Fact]
+    public async Task Latest_json_is_used_without_the_rate_limited_api()
+    {
+        using var gh = new FakeGitHub();
+        using var dir = new TempDir();
+        var sha = Convert.ToHexString(SHA256.HashData(gh.Installer)).ToLowerInvariant();
+        gh.Manifest = ManifestJson("1.7.0", "Vexrin-Setup-1.7.0.exe", gh.Installer.Length, sha, "1.7.0");
+        gh.ApiStatus = 403; // the API is limited: it must not be needed
+        using var http = DownloadHttpClientFactory.Create();
+        var checker = new UpdateChecker(http, new Version(1, 6), apiBase: new Uri(gh.Base), allowedDownloadPrefix: gh.Base + "dl/", webBase: new Uri(gh.Base));
+
+        var info = await checker.CheckAsync();
+
+        Assert.NotNull(info);
+        Assert.Equal(new Version(1, 7, 0, 0), info!.Version);
+        Assert.Equal(gh.Base + "dl/1.7.0/Vexrin-Setup-1.7.0.exe", info.InstallerUrl.AbsoluteUri);
+        Assert.Equal(0, gh.ApiCalls);
+        var path = await checker.DownloadAsync(info, dir.Root);
+        Assert.Equal(gh.Installer, await File.ReadAllBytesAsync(path));
+
+        // Already on that version: nothing to do, still without the API.
+        Assert.Null(await new UpdateChecker(http, new Version(1, 7), apiBase: new Uri(gh.Base), allowedDownloadPrefix: gh.Base + "dl/", webBase: new Uri(gh.Base)).CheckAsync());
+        Assert.Equal(0, gh.ApiCalls);
+    }
+
+    [Fact]
+    public async Task Older_releases_without_latest_json_use_the_api_and_a_limit_gets_a_clear_message()
+    {
+        using var gh = new FakeGitHub();
+        var sha = Convert.ToHexString(SHA256.HashData(gh.Installer)).ToLowerInvariant();
+        gh.Release = Release("1.7", ("Vexrin-Setup-1.7.exe", gh.Installer.Length, "sha256:" + sha, gh.Base + "dl/Vexrin-Setup-1.7.exe"));
+        using var http = DownloadHttpClientFactory.Create();
+        var checker = new UpdateChecker(http, new Version(1, 6), apiBase: new Uri(gh.Base), allowedDownloadPrefix: gh.Base + "dl/", webBase: new Uri(gh.Base));
+
+        Assert.NotNull(await checker.CheckAsync());
+        Assert.Equal(1, gh.ApiCalls);
+
+        gh.ApiStatus = 403;
+        var ex = await Assert.ThrowsAsync<DownloadManager.Core.DownloadException>(() => checker.CheckAsync());
+        Assert.Contains("limiting update checks", ex.Message);
+        Assert.True(ex.IsTransient);
+    }
+
+    [Fact]
+    public void Manifest_cannot_point_elsewhere_or_lie_about_the_file()
+    {
+        var page = new Uri("https://github.com/mk47brutal/Vexrin/releases/tag/");
+        var sha = new string('a', 64);
+        Assert.True(UpdateChecker.TryParseManifest(ManifestJson("1.7.0", "Vexrin-Setup-1.7.0.exe", 10, sha), Prefix, page, out var ok));
+        Assert.StartsWith(Prefix, ok.InstallerUrl.AbsoluteUri);
+        Assert.False(UpdateChecker.TryParseManifest(ManifestJson("../../evil", "Vexrin-Setup-1.7.0.exe", 10, sha), Prefix, page, out _));
+        Assert.False(UpdateChecker.TryParseManifest(ManifestJson("1.7.0", "evil.exe", 10, sha), Prefix, page, out _));
+        Assert.False(UpdateChecker.TryParseManifest(ManifestJson("1.7.0", "Vexrin-Setup-1.7.0.exe", 0, sha), Prefix, page, out _));
+        Assert.False(UpdateChecker.TryParseManifest(ManifestJson("1.7.0", "Vexrin-Setup-1.7.0.exe", 10, "abc"), Prefix, page, out _));
+        Assert.False(UpdateChecker.TryParseManifest(ManifestJson("1.7.0", "Vexrin-Setup-1.7.0.exe", 10, sha, version: "9.9"), Prefix, page, out _));
+        Assert.False(UpdateChecker.TryParseManifest("<html>", Prefix, page, out _));
     }
 }

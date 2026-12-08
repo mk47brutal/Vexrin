@@ -81,6 +81,19 @@ jobs:
           .\scripts\build-installer.ps1 -RequireInstaller
           .\scripts\package-edge-extension.ps1
 
+      # latest.json lets the in-app updater find this release through an ordinary download link
+      # (the GitHub API allows only 60 anonymous requests an hour per IP address).
+      - name: Write update manifest
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem artifacts\installer\Vexrin-Setup-*.exe | Select-Object -First 1
+          if (-not $exe) { throw 'No installer to describe.' }
+          $version = $exe.Name -replace '^Vexrin-Setup-(.+)\.exe$', '$1'
+          $sha = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          [ordered]@{ version = $version; tag = $env:RELEASE_TAG; installer = $exe.Name; size = $exe.Length; sha256 = $sha } |
+            ConvertTo-Json | Set-Content artifacts\installer\latest.json -Encoding utf8NoBOM
+          Get-Content artifacts\installer\latest.json
+
       - name: List release files
         shell: pwsh
         run: Get-ChildItem artifacts\installer | Select-Object Name,Length
@@ -96,3 +109,4 @@ jobs:
             artifacts/installer/Vexrin-Setup-*.exe
             artifacts/installer/Vexrin-*-portable.zip
             artifacts/installer/Vexrin-*-edge-extension.zip
+            artifacts/installer/latest.json

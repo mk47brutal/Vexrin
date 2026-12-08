@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.1 — Update checks that keep working
+- Fixed: "Could not check for updates: GitHub answered 403". GitHub allows only 60 anonymous API requests an hour per IP address, and everyone behind the same public address (common with mobile and home internet) shares them. Vexrin now reads a small `latest.json` from the newest release through an ordinary download link, which has no such limit; the API is only used for releases made before 1.6.1.
+- If GitHub does limit a check, the message says so and suggests trying again later; automatic checks stay silent.
+- Every release now carries `latest.json` (version, tag, installer name, size and SHA-256). The installer is still checked against its size and SHA-256 before it runs.
+
 ## 1.6.0 — Torrents
 **BitTorrent downloads**
 - Magnet links and .torrent files download in Vexrin. Paste a magnet link, click **Torrent** to open a .torrent file, drop one onto the window, or open it from Windows (the installer can register Vexrin for magnet links and .torrent files).
