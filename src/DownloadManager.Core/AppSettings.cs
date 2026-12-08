@@ -10,8 +10,19 @@ public sealed class AppSettings
     public long SpeedLimitKBps { get; set; }
     public int MaxRetries { get; set; } = 5;
     public double RetryBaseDelaySeconds { get; set; } = 2;
-    /// <summary>"System", "Light" or "Dark".</summary>
-    public string Theme { get; set; } = "System";
+    /// <summary>"VexrinDark" (default), "VexrinLight", "Midnight", "Classic" or "Terminal".</summary>
+    public string Theme { get; set; } = DefaultTheme;
+
+    public const string DefaultTheme = "VexrinDark";
+    public static readonly IReadOnlyList<string> Themes = ["VexrinDark", "VexrinLight", "Midnight", "Classic", "Terminal"];
+
+    /// <summary>A saved theme name, including the values older versions stored ("Light", "Dark", "System", "Modern").</summary>
+    public static string NormalizeTheme(string? theme) => theme switch
+    {
+        _ when Themes.Contains(theme ?? "") => theme!,
+        "Light" => "VexrinLight",
+        _ => DefaultTheme,
+    };
     /// <summary>"Terracotta", "Sage", "Forest", "Ink" or "Mono".</summary>
     public string Accent { get; set; } = "Terracotta";
     /// <summary>Folder for new downloads; null or empty = the Windows Downloads folder.</summary>
@@ -54,7 +65,7 @@ public sealed class AppSettings
         SpeedLimitKBps = Math.Clamp(SpeedLimitKBps, 0, 10_000_000),
         MaxRetries = Math.Clamp(MaxRetries, 0, 20),
         RetryBaseDelaySeconds = double.IsFinite(RetryBaseDelaySeconds) ? Math.Clamp(RetryBaseDelaySeconds, 0, 300) : 2,
-        Theme = Theme is "Light" or "Dark" ? Theme : Theme == "Modern" ? "Dark" : "System",
+        Theme = NormalizeTheme(Theme),
         Accent = Accent switch
         {
             "Terracotta" or "Sage" or "Forest" or "Ink" or "Mono" => Accent,

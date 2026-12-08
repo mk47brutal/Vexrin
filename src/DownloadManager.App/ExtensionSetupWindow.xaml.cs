@@ -42,7 +42,7 @@ public partial class ExtensionSetupWindow : Window
         NextButton.Content = _step == Steps.Length - 1 ? "Finish" : "Next";
 
         Toggle.Background = _step == 0
-            ? (System.Windows.Media.Brush)FindResource("FaintBrush")
+            ? (System.Windows.Media.Brush)FindResource("MutedBrush")
             : (System.Windows.Media.Brush)FindResource("AccentBrush");
         ToggleKnob.HorizontalAlignment = _step == 0
             ? HorizontalAlignment.Left

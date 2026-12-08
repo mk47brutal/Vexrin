@@ -1,0 +1,62 @@
+<!-- Generated theme tokens. Every theme defines the same keys; the UI only uses these semantic names. -->
+<!-- Terminal: dark charcoal, amber accent, monospace data columns, square outlined controls. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <SolidColorBrush x:Key="BackgroundBrush" Color="#0E100F" />
+    <SolidColorBrush x:Key="SidebarBrush" Color="#121513" />
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#151816" />
+    <SolidColorBrush x:Key="SurfaceAltBrush" Color="#111412" />
+    <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#1B1F1C" />
+    <SolidColorBrush x:Key="SurfacePressedBrush" Color="#232823" />
+    <SolidColorBrush x:Key="BorderBrush" Color="#252B27" />
+    <SolidColorBrush x:Key="BorderStrongBrush" Color="#3A443D" />
+    <SolidColorBrush x:Key="TextBrush" Color="#DCE2DD" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#95A098" />
+    <SolidColorBrush x:Key="MutedBrush" Color="#67726A" />
+    <SolidColorBrush x:Key="DisabledBrush" Color="#3F4741" />
+    <SolidColorBrush x:Key="AccentBrush" Color="#D9A548" />
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#E4B35C" />
+    <SolidColorBrush x:Key="AccentPressedBrush" Color="#C49237" />
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#2A2416" />
+    <SolidColorBrush x:Key="AccentTextBrush" Color="#0E100F" />
+    <SolidColorBrush x:Key="OkBrush" Color="#6DBF86" />
+    <SolidColorBrush x:Key="WarnBrush" Color="#DE7C52" />
+    <SolidColorBrush x:Key="BadBrush" Color="#E05A57" />
+    <SolidColorBrush x:Key="InfoBrush" Color="#6FA6D8" />
+    <SolidColorBrush x:Key="SelectionBrush" Color="#232016" />
+    <SolidColorBrush x:Key="SelectionTextBrush" Color="#F1E7CF" />
+    <SolidColorBrush x:Key="InputBrush" Color="#0B0D0C" />
+    <SolidColorBrush x:Key="InputBorderBrush" Color="#2C332E" />
+    <SolidColorBrush x:Key="InputFocusBrush" Color="#D9A548" />
+    <SolidColorBrush x:Key="ProgressTrackBrush" Color="#0B0D0C" />
+    <SolidColorBrush x:Key="ProgressFillBrush" Color="#D9A548" />
+    <SolidColorBrush x:Key="ProgressBorderBrush" Color="#3A443D" />
+    <SolidColorBrush x:Key="ToolbarBrush" Color="#0E100F" />
+    <SolidColorBrush x:Key="ToolbarBorderBrush" Color="#252B27" />
+    <SolidColorBrush x:Key="CardBrush" Color="#121513" />
+    <SolidColorBrush x:Key="CardBorderBrush" Color="#2C332E" />
+    <SolidColorBrush x:Key="IconBrush" Color="#A9B3AC" />
+    <SolidColorBrush x:Key="IconMutedBrush" Color="#5D675F" />
+    <SolidColorBrush x:Key="PopupBrush" Color="#151816" />
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#2F3731" />
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#46504A" />
+    <SolidColorBrush x:Key="NavSelectedBrush" Color="#1B1F1C" />
+    <SolidColorBrush x:Key="NavSelectedTextBrush" Color="#F1E7CF" />
+    <SolidColorBrush x:Key="GridLineBrush" Color="#1E2320" />
+    <SolidColorBrush x:Key="RowAltBrush" Color="#00000000" />
+    <SolidColorBrush x:Key="HeaderBrush" Color="#111412" />
+    <SolidColorBrush x:Key="HeaderTextBrush" Color="#7D887F" />
+    <SolidColorBrush x:Key="HeaderBorderBrush" Color="#3A443D" />
+    <CornerRadius x:Key="ControlRadius">2</CornerRadius>
+    <CornerRadius x:Key="CardRadius">3</CornerRadius>
+    <CornerRadius x:Key="SmallRadius">1</CornerRadius>
+    <CornerRadius x:Key="PopupRadius">2</CornerRadius>
+    <CornerRadius x:Key="ProgressRadius">0</CornerRadius>
+    <sys:Double x:Key="ProgressHeight">6</sys:Double>
+    <Thickness x:Key="ProgressBorderThickness">1</Thickness>
+    <DataGridGridLinesVisibility x:Key="ListGridLines">Horizontal</DataGridGridLinesVisibility>
+    <Visibility x:Key="NavIndicatorVisibility">Visible</Visibility>
+    <FontFamily x:Key="DataFont">Cascadia Mono, Consolas, Courier New</FontFamily>
+    <FontFamily x:Key="HeaderFont">Cascadia Mono, Consolas, Courier New</FontFamily>
+</ResourceDictionary>

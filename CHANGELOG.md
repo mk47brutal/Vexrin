@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.2 — Themes
+- Five themes under **Options > Appearance > Theme**: **Vexrin Dark** (default), **Vexrin Light**, **Midnight** (cool near-black, flat, no row lines), **Classic** (neutral grays, grid lines, striped rows, traditional progress bars) and **Terminal** (amber accent, monospace numbers). Picking one switches the whole app at once; Save keeps it, Cancel goes back. The chosen theme is restored at the next start.
+- Every window follows the theme, including the torrent windows. Status colors keep their meaning in every theme (downloading, completed, paused, failed).
+- The separate accent color setting is replaced by each theme's own accent. Older Light/Dark choices carry over to Vexrin Light/Vexrin Dark.
+- Fixed: saving the Options window reset the torrent settings (port, limits, seeding) to their defaults.
+
 ## 1.6.1 — Update checks that keep working
 - Fixed: "Could not check for updates: GitHub answered 403". GitHub allows only 60 anonymous API requests an hour per IP address, and everyone behind the same public address (common with mobile and home internet) shares them. Vexrin now reads a small `latest.json` from the newest release through an ordinary download link, which has no such limit; the API is only used for releases made before 1.6.1.
 - If GitHub does limit a check, the message says so and suggests trying again later; automatic checks stay silent.

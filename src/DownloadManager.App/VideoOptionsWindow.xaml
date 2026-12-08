@@ -15,7 +15,7 @@
                   Content="Download the whole playlist (up to 200 videos)" />
 
         <TextBlock x:Name="ToolsNote" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,18,0,0" />
-        <TextBlock Style="{StaticResource CaptionText}" Foreground="{DynamicResource FaintBrush}" TextWrapping="Wrap" Margin="0,12,0,0"
+        <TextBlock Style="{StaticResource CaptionText}" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,12,0,0"
                    Text="Only download videos you have the right to save." />
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,26,0,0">

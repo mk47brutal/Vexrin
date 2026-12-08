@@ -11,7 +11,7 @@ namespace DownloadManager.UI;
 internal sealed class RefreshAddressWindow : Window
 {
     private readonly TextBox _url = new() { Margin = new Thickness(0, 6, 0, 0), MinWidth = 420 };
-    private readonly TextBlock _error = new() { Foreground = System.Windows.Media.Brushes.Firebrick, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _error = new() { TextWrapping = TextWrapping.Wrap };
 
     /// <summary>The pasted link, when <see cref="FromBrowser"/> is false.</summary>
     public string NewUrl => _url.Text.Trim();
@@ -28,6 +28,7 @@ internal sealed class RefreshAddressWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Style = (Style)Application.Current.FindResource(typeof(Window));
         _url.Text = suggestedUrl ?? "";
+        _error.SetResourceReference(TextBlock.ForegroundProperty, "BadBrush");
 
         var panel = new StackPanel { Margin = new Thickness(24) };
         panel.Children.Add(new TextBlock { Text = "Refresh download address", FontSize = 16, FontWeight = FontWeights.SemiBold });

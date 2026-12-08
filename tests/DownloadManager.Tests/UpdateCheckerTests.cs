@@ -102,7 +102,7 @@ public class UpdateCheckerTests
         var sha = Convert.ToHexString(SHA256.HashData(gh.Installer)).ToLowerInvariant();
         gh.Release = Release("0.10", ("Vexrin-Setup-0.10.exe", gh.Installer.Length, "sha256:" + sha, gh.Base + "dl/Vexrin-Setup-0.10.exe"));
         using var http = DownloadHttpClientFactory.Create();
-        var checker = new UpdateChecker(http, new Version(0, 9), apiBase: new Uri(gh.Base), allowedDownloadPrefix: gh.Base + "dl/");
+        var checker = new UpdateChecker(http, new Version(0, 9), apiBase: new Uri(gh.Base), allowedDownloadPrefix: gh.Base + "dl/", webBase: new Uri(gh.Base));
 
         var info = await checker.CheckAsync();
         Assert.NotNull(info);
@@ -117,7 +117,7 @@ public class UpdateCheckerTests
         Assert.Empty(Directory.GetFiles(dir.Root));
 
         // same version as installed: nothing to do
-        Assert.Null(await new UpdateChecker(http, new Version(0, 10), apiBase: new Uri(gh.Base), allowedDownloadPrefix: gh.Base + "dl/").CheckAsync());
+        Assert.Null(await new UpdateChecker(http, new Version(0, 10), apiBase: new Uri(gh.Base), allowedDownloadPrefix: gh.Base + "dl/", webBase: new Uri(gh.Base)).CheckAsync());
     }
 
     private static string ManifestJson(string tag, string installer, long size, string sha, string? version = null) =>
