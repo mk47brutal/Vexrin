@@ -15,7 +15,7 @@
         INSTALLER.test(a.name) && typeof a.browser_download_url === 'string' && a.browser_download_url.startsWith(ALLOWED));
       if (!asset) return;
       const version = INSTALLER.exec(asset.name)[1];
-      const label = `Version ${version} · ${size(asset.size)} · Windows`;
+      const label = `Version ${version}, ${size(asset.size)}.`;
 
       for (const link of document.querySelectorAll('a[data-release-download]')) {
         link.href = asset.browser_download_url;
@@ -25,8 +25,6 @@
         el.textContent = label;
         el.hidden = false;
       }
-      const demoFile = document.getElementById('intelFile');
-      if (demoFile) demoFile.textContent = asset.name;
     })
     .catch(() => { /* keep the releases-page links */ });
 })();

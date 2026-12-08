@@ -2,535 +2,96 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Vexrin — Free Download Manager for Windows | Fast & Private</title>
-<meta name="description" content="Vexrin is a free download manager for Windows with multi-connection downloads, pause and resume, queues, scheduling, retries and Chrome & Edge browser integration.">
-<meta name="keywords" content="free download manager, Windows download manager, download manager for Windows, fast downloader, download accelerator, Chrome download manager, Edge download manager, free downloader">
-<meta name="theme-color" content="#0b0710">
-<meta name="robots" content="index,follow,max-image-preview:large">
-<meta name="author" content="Vexrin">
-<meta property="og:site_name" content="Vexrin">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Vexrin — Free Download Manager for Windows">
-<meta name="twitter:description" content="Free Windows download manager with multi-connection downloads, pause/resume, queues, scheduling and browser integration.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vexrin: download manager for Windows</title>
+<meta name="description" content="Vexrin is a download manager for Windows. It downloads each file over several connections, resumes after a dropped connection, takes over downloads from Chrome, Edge and Brave, and saves video. Free 40-day trial.">
 <link rel="canonical" href="https://mk47brutal.github.io/Vexrin/">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="stylesheet" href="site.css">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Vexrin — Free Download Manager for Windows">
-<meta property="og:description" content="A fast, free Windows download manager with multi-connection transfers, queues, scheduling, pause/resume and browser integration.">
+<meta property="og:title" content="Vexrin: download manager for Windows">
+<meta property="og:description" content="Download big files without starting over. Several connections per file, pause and resume, browser integration and video downloads.">
 <meta property="og:url" content="https://mk47brutal.github.io/Vexrin/">
-<meta property="og:image" content="https://raw.githubusercontent.com/mk47brutal/Vexrin/main/assets/logo.png">
-<style>
-:root{--bg:#09060d;--panel:#120d19;--panel2:#181020;--line:#2b2035;--line2:#453054;--text:#f8f5fb;--muted:#a49aaf;--purple:#a46cff;--purple2:#713cc9;--green:#78e0b1;--danger:#ff7f9d;--shadow:0 28px 80px rgba(0,0,0,.48)}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(800px 500px at 50% -180px,#32135b 0,transparent 68%),linear-gradient(180deg,#09060d,#0d0812 45%,#09060d);color:var(--text);font:15px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.017) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.017) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(#000,transparent 75%);z-index:-1}
-a{color:inherit;text-decoration:none}button,input{font:inherit}.wrap{max-width:1180px;margin:auto;padding:0 28px}
-.nav{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.055);position:relative;z-index:5}
-.brand{display:flex;gap:10px;align-items:center;font-size:20px;font-weight:900;letter-spacing:-.04em}.mark{width:34px;height:34px;border:1px solid #59406f;border-radius:10px;display:grid;place-items:center;background:linear-gradient(145deg,#21102f,#120a19);box-shadow:0 0 30px rgba(164,108,255,.2)}.mark svg{width:21px}
-.navlinks{display:flex;gap:24px;align-items:center;color:#a49aaf;font-size:13px;font-weight:700}.navlinks a:hover{color:#fff}.nav-cta{border:1px solid #563a6c;padding:8px 13px;border-radius:8px;background:#171021;color:#eee}
-.hero{padding:108px 0 78px;position:relative}.hero-grid{display:grid;grid-template-columns:.94fr 1.12fr;gap:64px;align-items:center}.eyebrow{display:inline-flex;align-items:center;gap:8px;border:1px solid #4b3561;background:#160e20;color:#bd9aff;border-radius:7px;padding:6px 10px;font-size:10px;font-weight:900;letter-spacing:.13em}.dot{width:6px;height:6px;border-radius:50%;background:#a878ff;box-shadow:0 0 12px #a878ff}.hero h1{font-size:clamp(48px,6.2vw,76px);line-height:.96;letter-spacing:-.07em;margin:21px 0 18px}.hero h1 span{color:#b98cff}.hero p{color:#aaa0b2;font-size:17px;max-width:600px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin:27px 0 11px}.btn{border:1px solid #3e2d4b;border-radius:8px;min-height:44px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;font-weight:850;font-size:13px;cursor:pointer;transition:.2s}.primary{background:#f6f2f8;color:#100a14;border-color:#f6f2f8}.primary:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(255,255,255,.1)}.secondary{background:#17101f}.secondary:hover{border-color:#76518f;transform:translateY(-2px)}.note{font-size:11px;color:#766b7e}
-.demo{border:1px solid #443052;border-radius:14px;background:#0e0914;box-shadow:var(--shadow),0 0 80px rgba(112,57,196,.13);overflow:hidden;transform:perspective(1100px) rotateY(-2deg);transition:transform .5s}.demo:hover{transform:perspective(1100px) rotateY(0) translateY(-4px)}.titlebar{height:43px;border-bottom:1px solid #2b2034;display:flex;align-items:center;gap:8px;padding:0 14px;color:#82778b;font-size:11px}.traffic{display:flex;gap:5px}.traffic i{width:7px;height:7px;border-radius:50%;background:#44374a}.demo-main{display:grid;grid-template-columns:165px 1fr;min-height:455px}.sidebar{border-right:1px solid #2b2034;padding:18px 11px;background:#100b15}.sidebrand{padding:0 9px 18px;font-weight:900;letter-spacing:.1em;font-size:11px}.sideitem{display:flex;gap:9px;align-items:center;padding:9px;border-radius:7px;color:#817689;font-size:11px;cursor:pointer}.sideitem.active{color:#eee6f4;background:#21172b}.sideitem:hover{color:#fff}.content{padding:19px}.contenthead{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}.contenthead h3{margin:0;font-size:16px}.add{border:1px solid #4b3560;border-radius:7px;padding:7px 10px;color:#c5a8ff;font-size:10px;font-weight:900;cursor:pointer}.downloadrow{border:1px solid #30243a;background:#17111d;border-radius:9px;padding:13px;margin-bottom:8px;transition:.2s}.downloadrow:hover{border-color:#513968;transform:translateX(2px)}.filetop{display:flex;justify-content:space-between;gap:20px;font-size:11px}.filetop span{color:#8d8195}.barbg{height:5px;background:#2a2032;border-radius:99px;margin-top:10px;overflow:hidden}.barfg{height:100%;width:68%;background:linear-gradient(90deg,#7040c4,#b084ff);border-radius:99px;transition:width .4s}.meta{display:flex;justify-content:space-between;margin-top:7px;color:#766b7e;font-size:9px}
-.live{margin-top:11px;border:1px solid #33263f;border-radius:8px;padding:10px;background:#130d19;display:flex;justify-content:space-between;font-size:10px;color:#817589}.live strong{color:#b995ff}.pulse{width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block;box-shadow:0 0 10px var(--green);margin-right:6px}
-section{padding:104px 0}.section-label{color:#9e70ed;text-transform:uppercase;font-size:10px;font-weight:900;letter-spacing:.14em;margin-bottom:9px}section h2{font-size:38px;line-height:1.08;letter-spacing:-.05em;margin:0 0 10px}section>p{color:var(--muted);max-width:700px}
-.reveal{opacity:1;transform:none;transition:opacity .7s ease,transform .7s ease}.reveal.visible{opacity:1;transform:none}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:27px}.feature{min-height:180px;padding:22px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(145deg,rgba(24,17,32,.96),rgba(15,10,20,.96));transition:.22s}.feature:hover{transform:translateY(-5px);border-color:#543b68;box-shadow:0 18px 45px rgba(0,0,0,.24)}.icon{width:35px;height:35px;border:1px solid #49335c;border-radius:8px;display:grid;place-items:center;color:#c09bff;background:#1b1225}.feature h3{margin:15px 0 5px;font-size:15px}.feature p{margin:0;color:#8f8598;font-size:13px}
-.interactive{display:grid;grid-template-columns:.9fr 1.1fr;gap:10px}.panel{padding:30px;border:1px solid var(--line);border-radius:11px;background:#130d19}.tabs{display:flex;gap:6px;margin:18px 0 15px;flex-wrap:wrap}.tab{border:1px solid #33263e;background:#17101f;color:#8e8297;border-radius:7px;padding:8px 11px;font-size:11px;font-weight:800;cursor:pointer}.tab.active{background:#291a38;color:#c9a8ff;border-color:#5c3d70}.tabpane{display:none}.tabpane.active{display:block}.mini-list{display:grid;gap:7px}.mini{display:flex;justify-content:space-between;gap:15px;border:1px solid #2c2135;border-radius:8px;padding:11px;background:#17111d;font-size:11px}.mini span{color:#7f7487}
-.scheduler{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:16px}.day{border:1px solid #2c2135;border-radius:7px;min-height:67px;padding:7px;color:#817589;font-size:9px}.day b{display:block;color:#d9cce0;margin-bottom:8px}.day.active{border-color:#624277;background:#21152b}.slot{height:5px;background:#8f5ee6;border-radius:99px;margin-top:5px;opacity:.7}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:27px}.step{padding:25px;border:1px solid var(--line);border-radius:10px;background:#120c18}.num{font-size:12px;color:#ad82f5;font-weight:900}.step h3{font-size:15px;margin:18px 0 5px}.step p{margin:0;color:#8f8497;font-size:13px}
-.faq{border-top:1px solid var(--line);margin-top:24px}details{padding:18px 0;border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:800}details p{color:#8f8497;max-width:780px;margin-bottom:0}
-.cta{text-align:center;border:1px solid #3b2a4a;border-radius:12px;padding:65px 24px;background:radial-gradient(circle at 50% 0,#2b1641 0,transparent 55%),#130d19}.cta p{margin:0 auto;color:#978c9f}.cta .actions{justify-content:center}
-footer{border-top:1px solid #211827;padding:35px 0 48px;color:#71677a;font-size:12px}footer a:hover{color:#b69ad2}
-.toast{position:fixed;right:22px;bottom:22px;z-index:30;background:#1a1222;border:1px solid #5b3e6d;border-radius:9px;padding:12px 15px;box-shadow:var(--shadow);transform:translateY(20px);opacity:0;pointer-events:none;transition:.25s;font-size:12px}.toast.show{transform:none;opacity:1}
-.modal{position:fixed;inset:0;background:rgba(5,3,8,.72);backdrop-filter:blur(8px);display:none;place-items:center;z-index:25;padding:20px}.modal.open{display:grid}.modal-card{width:min(480px,100%);background:#130d19;border:1px solid #4a3458;border-radius:12px;padding:25px;box-shadow:var(--shadow)}.modal-card h3{margin:0 0 7px}.modal-card p{color:#8f8497;font-size:13px}.modal-card input{width:100%;border:1px solid #3b2b47;background:#0e0914;color:#fff;border-radius:8px;padding:12px;outline:none}.modal-card input:focus{border-color:#77509a}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
-.intro-squares{position:fixed;inset:0;pointer-events:none;z-index:40;opacity:0;animation:intro 2.2s ease-out forwards}.sq{position:absolute;width:8px;height:8px;background:#a877ff;box-shadow:0 0 18px #8b54ee;border-radius:2px}.sq:nth-child(1){left:20%;top:23%;animation:orbit1 1.7s ease-out forwards}.sq:nth-child(2){left:80%;top:23%;animation:orbit2 1.8s .08s ease-out forwards}.sq:nth-child(3){left:80%;top:77%;animation:orbit3 1.9s .16s ease-out forwards}.sq:nth-child(4){left:20%;top:77%;animation:orbit4 2s .24s ease-out forwards}@keyframes orbit1{to{transform:translate(35vw,25vh) scale(0);opacity:0}}@keyframes orbit2{to{transform:translate(-35vw,25vh) scale(0);opacity:0}}@keyframes orbit3{to{transform:translate(-35vw,-25vh) scale(0);opacity:0}}@keyframes orbit4{to{transform:translate(35vw,-25vh) scale(0);opacity:0}}@keyframes intro{0%{opacity:1}75%{opacity:1}100%{opacity:0}}
-@media(max-width:850px){.navlinks{display:none}.navlinks.open{display:flex;position:absolute;left:18px;right:18px;top:67px;z-index:20;flex-direction:column;align-items:stretch;gap:4px;padding:10px;border:1px solid #493254;border-radius:12px;background:#130d19;box-shadow:0 20px 50px rgba(0,0,0,.45)}.navlinks.open a{padding:10px 12px}.mobile-nav-toggle{display:grid;place-items:center}.hero{padding-top:65px}.hero-grid,.interactive{grid-template-columns:1fr}.demo{transform:none}.grid,.steps{grid-template-columns:1fr 1fr}.demo-main{grid-template-columns:1fr}.sidebar{display:flex;flex-direction:row;align-items:center;gap:4px;overflow-x:auto;padding:9px;border-right:0;border-bottom:1px solid #38283f}.sidebrand{display:none}.sideitem{flex:0 0 auto;white-space:nowrap}}
-@media(max-width:600px){.wrap{padding:0 18px}.hero h1{font-size:48px}.grid,.steps{grid-template-columns:1fr}.scheduler{grid-template-columns:repeat(4,1fr)}.scheduler .day:nth-child(n+5){display:none}.content{padding:13px}}
-.mobile-nav-toggle{display:none;border:1px solid #493254;background:#17101f;color:#fff;border-radius:8px;width:38px;height:34px;cursor:pointer}.nav{position:relative}@media(max-width:850px){.mobile-nav-toggle{display:grid;place-items:center}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none}.intro-squares{display:none}.demo,.feature,.btn{transition:none}}
-
-/* visual polish pass */
-:root{
-  --bg:#08050d;--panel:#15101d;--panel2:#1b1325;
-  --line:#3a2a49;--line2:#5a3c70;
-  --text:#fbf9fd;--muted:#b8aebe;--purple:#b27cff;--purple2:#7d42d8;
-  --green:#7de8b7;--shadow:0 30px 90px rgba(0,0,0,.55)
-}
-body{background:radial-gradient(900px 520px at 50% -170px,rgba(105,48,174,.42),transparent 67%),linear-gradient(180deg,#08050d 0,#100a17 45%,#08050d 100%)}
-body:after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 35%,transparent 0,rgba(5,3,8,.22) 70%);z-index:-1}
-.nav{border-bottom-color:#2a1e34}
-.brand{color:#fff}.mark{border-color:#65477d;background:linear-gradient(145deg,#2a143d,#130a1c);box-shadow:0 0 34px rgba(164,108,255,.28)}
-.navlinks{color:#b7acbe}.navlinks a:hover{color:#fff}.nav-cta{border-color:#69477f;background:#1c1226;color:#fff}
-.eyebrow{border-color:#65477d;background:#1b1027;color:#d0b5ff;box-shadow:0 0 28px rgba(155,91,232,.12)}
-.hero h1{color:#fff;text-shadow:0 8px 35px rgba(0,0,0,.28)}.hero h1 span{color:#c29aff}.hero p{color:#c0b5c7}
-.note{color:#9c90a4}
-.btn{border-color:#574064;background:#191020;color:#f4eef8;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
-.primary{background:#fff;color:#100914;border-color:#fff;box-shadow:0 8px 30px rgba(255,255,255,.08)}
-.secondary{background:#1b1224;color:#f0e8f4}.secondary:hover{border-color:#9060b4;background:#251630}
-.demo{border-color:#5a3d70;background:#0d0813;box-shadow:0 35px 90px rgba(0,0,0,.58),0 0 90px rgba(112,57,196,.18)}
-.titlebar{border-bottom-color:#3a2a47;color:#9b8da5}.traffic i{background:#5a465f}
-.sidebar{border-right-color:#38283f;background:#100a15}.sidebrand{color:#d9cde0}.sideitem{color:#9f92a7}.sideitem.active{color:#fff;background:linear-gradient(90deg,#2b183b,#21142d);border:1px solid #56386a}.sideitem:hover{background:#1c1226;color:#fff}
-.contenthead h3{color:#fff}.add{border-color:#68487e;background:#1c1127;color:#d4b9ff}.add:hover{background:#281735;border-color:#8c60ad}
-.downloadrow{border-color:#3a2a47;background:linear-gradient(145deg,#19111f,#140d19)}.downloadrow:hover{border-color:#8055a0;box-shadow:0 8px 24px rgba(0,0,0,.25)}.filetop b{color:#f6f1f8}.filetop span{color:#aaa0b0}.barbg{background:#34253e}.barfg{background:linear-gradient(90deg,#7b43d6,#c095ff);box-shadow:0 0 12px rgba(173,116,255,.35)}.meta{color:#968a9f}
-.live{border-color:#493254;background:#181020;color:#a99caf}.live strong{color:#c9a4ff}
-section h2{color:#fff;text-shadow:0 6px 24px rgba(0,0,0,.2)}section>p{color:#b5aaba}.section-label{color:#b080ff}
-.feature,.step,.panel{border-color:#3a2a49;background:linear-gradient(145deg,rgba(27,18,36,.98),rgba(17,11,23,.98));box-shadow:0 14px 40px rgba(0,0,0,.16)}
-.feature:hover{border-color:#76518f;background:linear-gradient(145deg,#241631,#17101f);box-shadow:0 20px 55px rgba(0,0,0,.3),0 0 30px rgba(122,65,177,.08)}
-.icon{border-color:#604376;background:#21132c;color:#d0aaff;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}.feature h3,.step h3{color:#fff}.feature p,.step p{color:#a99eaf}
-.interactive .panel h3{color:#fff}.tabs{border-bottom:1px solid #30233b;padding-bottom:13px}.tab{border-color:#493452;background:#1a1024;color:#a99caf}.tab.active{background:#302044;color:#d6baff;border-color:#76519a;box-shadow:0 0 18px rgba(139,83,194,.12)}.mini{border-color:#3a2a47;background:#1a111f;color:#f4eef8}.mini span{color:#a99eaf}
-.day{border-color:#3b2b48;color:#9f92a5;background:#140d1b}.day b{color:#e3d9e8}.day.active{border-color:#8256a2;background:#241631;box-shadow:0 0 18px rgba(132,82,175,.12)}
-.num{color:#c097ff}
-.faq{border-top-color:#3a2a49}details{border-bottom-color:#3a2a49}summary{color:#f6f1f8}details p{color:#aaa0b0}
-.cta{border-color:#604172;background:radial-gradient(circle at 50% 0,rgba(112,54,164,.65) 0,transparent 58%),linear-gradient(145deg,#1a1024,#120b18);box-shadow:0 24px 70px rgba(0,0,0,.32)}.cta p{color:#b8acbf}
-footer{border-top-color:#2b2035;color:#8f8297}footer a:hover{color:#c4a2e5}
-.toast{background:#21152b;border-color:#73508d;color:#fff}.modal{background:rgba(4,2,7,.78)}.modal-card{background:#17101f;border-color:#67477d}.modal-card h3{color:#fff}.modal-card p{color:#aaa0b0}.modal-card input{border-color:#493451;background:#0e0914;color:#fff}.modal-card input::placeholder{color:#786d80}.modal-card input:focus{border-color:#9566ba;box-shadow:0 0 0 3px rgba(149,102,186,.12)}
-@media(max-width:600px){.hero p{font-size:16px}.contenthead{gap:10px}.filetop{font-size:10px}.meta{font-size:8px}}
-
-/* trial + streak experience */
-.trial-wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:10px;margin-top:27px}
-.trial-card,.streak-card{border:1px solid #493254;border-radius:12px;background:linear-gradient(145deg,#1d1228,#120b18);padding:26px;box-shadow:0 18px 55px rgba(0,0,0,.24)}
-.trial-top{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
-.trial-badge{display:inline-flex;align-items:center;gap:7px;border:1px solid #704b89;background:#241532;color:#d5b9ff;border-radius:999px;padding:6px 10px;font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
-.trial-days{font-size:48px;line-height:1;font-weight:900;letter-spacing:-.06em;color:#fff;margin-top:14px}.trial-days span{font-size:14px;letter-spacing:0;color:#a99eaf;font-weight:700}
-.trial-copy{color:#b7acbe;max-width:560px;margin:10px 0 0}
-.streak-head{display:flex;justify-content:space-between;align-items:center;gap:15px}.streak-count{font-size:28px;font-weight:900;color:#c69cff}.streak-label{font-size:11px;color:#a99eaf}
-.streak-track{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:20px}.milestone{border:1px solid #3d2b49;border-radius:8px;padding:10px 7px;text-align:center;background:#17101f;transition:.2s}.milestone b{display:block;color:#fff;font-size:12px}.milestone span{display:block;color:#8f8497;font-size:9px;margin-top:3px}.milestone.earned{border-color:#8054a2;background:#241531;box-shadow:0 0 18px rgba(138,83,193,.1)}.milestone.earned span{color:#c39cff}.streak-note{margin:15px 0 0;color:#9f94a8;font-size:11px}
-@media(max-width:850px){.trial-wrap{grid-template-columns:1fr}.streak-track{grid-template-columns:repeat(3,1fr)}}
-
-
-/* high-definition feature surface */
-html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
-body{font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;letter-spacing:-.008em}
-.grid{gap:14px;margin-top:30px}
-.feature{
-  position:relative;min-height:190px;padding:25px 24px 23px;
-  border:1px solid rgba(137,91,173,.42);
-  border-radius:13px;
-  background:
-    radial-gradient(420px 150px at 10% 0%,rgba(139,76,204,.12),transparent 65%),
-    linear-gradient(145deg,#1b1324 0%,#130d1b 62%,#100a16 100%);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 16px 42px rgba(0,0,0,.20);
-  overflow:hidden;
-}
-.feature:before{
-  content:"";position:absolute;inset:0;pointer-events:none;border-radius:13px;
-  background:linear-gradient(135deg,rgba(190,142,255,.09),transparent 28%,transparent 72%,rgba(125,66,216,.06));
-}
-.feature:after{
-  content:"";position:absolute;left:24px;right:24px;top:0;height:1px;
-  background:linear-gradient(90deg,transparent,rgba(190,142,255,.38),transparent);
-  opacity:.7;
-}
-.feature:hover{
-  transform:translateY(-6px);
-  border-color:#8a5bb0;
-  background:
-    radial-gradient(480px 180px at 12% 0%,rgba(153,84,225,.17),transparent 65%),
-    linear-gradient(145deg,#241631 0%,#181020 65%,#120b19 100%);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.065),0 24px 60px rgba(0,0,0,.36),0 0 34px rgba(126,67,191,.10);
-}
-.icon{
-  position:relative;width:38px;height:38px;border:1px solid #73518d;border-radius:10px;
-  background:linear-gradient(145deg,#281638,#1a1025);
-  color:#d5b5ff;font-size:15px;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 7px 20px rgba(0,0,0,.22);
-}
-.icon:after{content:"";position:absolute;inset:1px;border-radius:9px;border:1px solid rgba(255,255,255,.035);pointer-events:none}
-.feature h3{position:relative;margin:17px 0 7px;font-size:16px;line-height:1.25;letter-spacing:-.02em}
-.feature p{position:relative;margin:0;color:#b7adbf;font-size:13.5px;line-height:1.72;max-width:31em}
-.section-label{font-size:10px;line-height:1.2;text-shadow:0 0 18px rgba(176,128,255,.18)}
-section h2{letter-spacing:-.045em}
-.panel,.trial-card,.streak-card,.step{
-  border-color:rgba(137,91,173,.40);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 18px 48px rgba(0,0,0,.22)
-}
-.step{position:relative;overflow:hidden}
-.step:after,.panel:after,.trial-card:after,.streak-card:after{
-  content:"";position:absolute;pointer-events:none;inset:0;border-radius:inherit;
-  background:linear-gradient(135deg,rgba(184,133,255,.045),transparent 35%);
-}
-.step,.panel,.trial-card,.streak-card{position:relative}
-@media(max-width:850px){.grid{gap:12px}}
-@media(max-width:600px){.feature{min-height:175px;padding:22px}.feature p{font-size:13px;line-height:1.68}}
-
-
-/* refurbished feature system */
-.feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:30px}
-.feature{
-  position:relative;min-height:224px;padding:22px 22px 18px;border:1px solid #3d2a4d;border-radius:15px;
-  background:linear-gradient(150deg,#1c1325 0%,#15101c 55%,#100a16 100%);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 18px 50px rgba(0,0,0,.22);
-  overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;transition:transform .28s ease,border-color .28s ease,box-shadow .28s ease,background .28s ease
-}
-.feature:before{content:"";position:absolute;inset:0;background:linear-gradient(125deg,rgba(181,126,255,.09),transparent 32%,transparent 72%,rgba(91,43,143,.07));pointer-events:none}
-.feature:after{content:"";position:absolute;left:20px;right:20px;top:0;height:1px;background:linear-gradient(90deg,transparent,#a16ed0,transparent);opacity:.38}
-.feature:hover{transform:translateY(-7px);border-color:#765090;background:linear-gradient(150deg,#251631,#181020 60%,#120b19);box-shadow:inset 0 1px 0 rgba(255,255,255,.065),0 27px 65px rgba(0,0,0,.38),0 0 36px rgba(126,67,191,.10)}
-.feature-main{grid-column:span 1;background:radial-gradient(330px 190px at 0% 0%,rgba(132,67,202,.20),transparent 65%),linear-gradient(150deg,#241430,#160e1f 65%,#110a17)}
-.feature-glow{position:absolute;width:180px;height:180px;right:-75px;top:-85px;border-radius:50%;background:rgba(155,92,235,.15);filter:blur(28px);pointer-events:none}
-.feature-top{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1}
-.icon{width:42px;height:42px;border:1px solid #73508e;border-radius:11px;background:linear-gradient(145deg,#2a173c,#191022);color:#d6b6ff;display:grid;place-items:center;font-size:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 8px 22px rgba(0,0,0,.24)}
-.feature-index{font:800 10px/1 "Segoe UI",sans-serif;letter-spacing:.12em;color:#79678a}
-.feature-copy{position:relative;z-index:1;margin:25px 0 18px}
-.feature h3{margin:0 0 8px;color:#fff;font-size:17px;line-height:1.25;letter-spacing:-.025em}
-.feature p{margin:0;color:#afa4b7;font-size:13px;line-height:1.7;max-width:34em}
-.feature-foot{position:relative;z-index:1;padding-top:12px;border-top:1px solid rgba(119,86,141,.24);display:flex;align-items:center;justify-content:space-between;color:#806d90;font-size:9px;font-weight:900;letter-spacing:.13em}
-.feature-foot i{width:24px;height:24px;border:1px solid #493455;border-radius:7px;display:grid;place-items:center;color:#b48be0;font-style:normal;font-size:12px;background:#191020}
-.feature:hover .feature-foot i{border-color:#765090;color:#d1b1f5}
-@media(max-width:850px){.feature-grid{grid-template-columns:1fr 1fr}}
-@media(max-width:600px){.feature-grid{grid-template-columns:1fr;gap:12px}.feature{min-height:205px}}
-
-
-/* app-matched logo + development surface */
-.mark{overflow:hidden;padding:5px;background:linear-gradient(145deg,#241032,#120919);border-color:#684780}
-.mark img{width:100%;height:100%;object-fit:contain;display:block;filter:saturate(1.35) hue-rotate(8deg) drop-shadow(0 0 8px rgba(174,108,255,.42))}
-.demo .sideitem,.demo .add,.feature,.dev-card{user-select:none}
-.demo .sideitem{border:1px solid transparent;transition:.2s}
-.demo .sideitem.active{box-shadow:inset 3px 0 0 #a96fff,0 0 20px rgba(137,75,196,.08)}
-.demo .sideitem:focus-visible,.demo .add:focus-visible,.dev-card:focus-visible,.tab:focus-visible{outline:2px solid #b486ff;outline-offset:2px}
-.demo .add{background:linear-gradient(145deg,#21132d,#18101f);transition:.2s}
-.demo .add:active{transform:translateY(1px)}
-.demo .downloadrow{cursor:pointer}
-.demo .downloadrow.selected{border-color:#8759a9;background:linear-gradient(145deg,#241530,#19101f);box-shadow:0 0 0 1px rgba(170,112,230,.12),0 10px 30px rgba(0,0,0,.22)}
-.development-section{scroll-margin-top:80px}
-.dev-head{display:flex;justify-content:space-between;align-items:flex-end;gap:30px}
-.dev-status{white-space:nowrap;border:1px solid #4f3562;background:#181020;border-radius:999px;padding:8px 12px;color:#c9b0d9;font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
-.dev-status span{display:inline-block;width:7px;height:7px;border-radius:50%;background:#78e0b1;box-shadow:0 0 10px #78e0b1;margin-right:7px}
-.dev-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:28px}
-.dev-card{position:relative;text-align:left;min-height:225px;padding:22px;border:1px solid #3d2b4b;border-radius:13px;background:linear-gradient(145deg,#191020,#110a16);color:#fff;cursor:pointer;transition:.22s;display:flex;flex-direction:column}
-.dev-card:hover{transform:translateY(-5px);border-color:#765090;box-shadow:0 20px 50px rgba(0,0,0,.3)}
-.dev-card.active{border-color:#8758a9;background:linear-gradient(145deg,#241530,#140d1b);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 18px 45px rgba(0,0,0,.25),0 0 28px rgba(139,83,194,.08)}
-.dev-icon{width:38px;height:38px;border:1px solid #67467e;border-radius:10px;display:grid;place-items:center;background:#21132c;color:#d0aaff;font-size:16px}
-.dev-tag{margin-top:22px;color:#9f78c6;font-size:9px;font-weight:900;letter-spacing:.15em}
-.dev-card strong{font-size:17px;margin-top:6px;letter-spacing:-.02em}
-.dev-card small{margin-top:8px;color:#a99eaf;font-size:12px;line-height:1.65}
-.dev-card b{margin-top:auto;padding-top:17px;color:#c19aff;font-size:10px;display:flex;justify-content:space-between;letter-spacing:.06em}
-.dev-card b i{font-style:normal;font-size:16px}
-.dev-detail{margin-top:12px;padding:24px 26px;border:1px solid #493254;border-radius:12px;background:radial-gradient(500px 160px at 0 0,rgba(130,68,188,.13),transparent 65%),#130d19}
-.dev-detail h3{margin:3px 0 0;font-size:20px}
-.dev-detail p{margin:8px 0 16px;color:#aaa0b0;max-width:760px;font-size:13px}
-.dev-meter{height:5px;border-radius:99px;background:#2d2137;overflow:hidden}
-.dev-meter span{display:block;height:100%;width:62%;background:linear-gradient(90deg,#7d43d6,#c095ff);box-shadow:0 0 12px rgba(173,116,255,.35);transition:width .35s}
-.dev-meta{display:flex;justify-content:space-between;margin-top:8px;color:#83768d;font-size:9px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
-.dev-meta strong{color:#c29cff}
-@media(max-width:850px){.dev-head{align-items:flex-start;flex-direction:column}.dev-grid{grid-template-columns:1fr}.dev-card{min-height:190px}}
-
-
-/* smart download intelligence demo */
-.intel{margin-top:10px;border:1px solid #493254;border-radius:10px;background:linear-gradient(145deg,#1b1025,#120b18);padding:13px}
-.intel-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.intel-kicker{font-size:8px;color:#a77bd0;font-weight:900;letter-spacing:.14em;text-transform:uppercase}.intel-file{font-size:12px;font-weight:900;margin-top:3px}.intel-badge{font-size:8px;border:1px solid #5c3d70;border-radius:999px;padding:5px 7px;color:#c8a6ef;background:#241530}
-.intel-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:11px}.intel-stat{border:1px solid #35263f;border-radius:7px;padding:7px;background:#150d1d}.intel-stat span{display:block;color:#83778c;font-size:8px}.intel-stat b{display:block;color:#eee7f2;font-size:10px;margin-top:2px}
-.connection-map{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin-top:10px}.connection-map i{height:4px;border-radius:99px;background:#7445bb;box-shadow:0 0 7px rgba(164,108,255,.25)}.connection-map i:nth-child(3n){background:#b58aff}
-.speed-control{display:flex;align-items:center;gap:7px;margin-top:10px}.speed-control label{font-size:8px;color:#83778c}.speed-control select{margin-left:auto;border:1px solid #493451;background:#17101f;color:#d8c7e4;border-radius:6px;padding:5px 7px;font-size:9px}
-.queue-tools{display:flex;gap:6px;margin-top:10px}.queue-tools button{border:1px solid #493451;background:#17101f;color:#bfa5d4;border-radius:6px;padding:6px 8px;font-size:9px;cursor:pointer}.queue-tools button:hover{border-color:#8055a0;color:#fff}
-.history-row{display:flex;justify-content:space-between;gap:12px;align-items:center}.history-row small{display:block;color:#85798d;font-size:8px;margin-top:2px}.history-row b{font-size:10px}.status-pill{border:1px solid #3f654f;color:#8de0b6;background:#122219;border-radius:999px;padding:4px 6px;font-size:7px;font-weight:900}
-.insight-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:8px}.insight-card{border:1px solid #3a2a47;border-radius:8px;padding:10px;background:#17101f}.insight-card span{display:block;color:#83778c;font-size:8px}.insight-card strong{display:block;font-size:17px;margin-top:2px}.insight-bar{height:5px;background:#2d2137;border-radius:99px;margin-top:8px;overflow:hidden}.insight-bar i{display:block;height:100%;background:linear-gradient(90deg,#7441ca,#c095ff);border-radius:99px}
-@media(max-width:600px){.intel-grid{grid-template-columns:repeat(2,1fr)}.insight-grid{grid-template-columns:1fr}}
-
-.release-meta{margin-top:12px;font-size:13px;opacity:.8}.release-meta a{color:inherit}</style>
+<meta property="og:image" content="https://mk47brutal.github.io/Vexrin/logo.png">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Vexrin","applicationCategory":"DownloadManager","operatingSystem":"Windows","description":"Free Windows download manager with multi-connection downloads, pause and resume, queues, scheduling, retries and browser integration.","url":"https://mk47brutal.github.io/Vexrin/","downloadUrl":"https://github.com/mk47brutal/Vexrin/releases/latest","softwareVersion":"1.5.1"}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Vexrin","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows","description":"Download manager for Windows with multi-connection downloads, pause and resume, browser integration for Chrome, Edge and Brave, and video downloads.","url":"https://mk47brutal.github.io/Vexrin/","downloadUrl":"https://github.com/mk47brutal/Vexrin/releases/latest","softwareVersion":"1.5.1"}
 </script>
 </head>
 <body>
-<div class="intro-squares" aria-hidden="true"><i class="sq"></i><i class="sq"></i><i class="sq"></i><i class="sq"></i></div>
-<header class="wrap nav">
-<a class="brand" href="#"><span class="mark" aria-hidden="true"><img src="https://raw.githubusercontent.com/mk47brutal/Vexrin/main/assets/logo.png" alt="" /></span>Vexrin</a>
-<button class="mobile-nav-toggle" id="mobileNavToggle" aria-label="Open navigation" aria-expanded="false">☰</button><nav class="navlinks"><a href="#features">Features</a><a href="download-manager.html">Download manager</a><a href="idm-alternative.html">IDM alternative</a><a href="#playground">Explore</a><a href="#trial">Trial</a><a href="#development">Development</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="https://github.com/mk47brutal/Vexrin">GitHub</a><a class="nav-cta" href="https://github.com/mk47brutal/Vexrin/releases/latest" data-release-download>Download</a></nav>
-</header>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="./"><img src="logo.png" width="28" height="28" alt="">Vexrin</a>
+    <nav aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#setup">Setup</a>
+      <a href="https://github.com/mk47brutal/Vexrin">GitHub</a>
+    </nav>
+  </header>
 
-<main>
-<section class="hero wrap">
-<div class="hero-grid">
-<div>
-<div class="eyebrow"><span class="dot"></span> WINDOWS DOWNLOAD MANAGER</div>
-<h1>Free Download Manager<br><span>for Windows.</span></h1>
-<p>Vexrin is a fast, focused free download manager for Windows built for people who want more control over large downloads without a noisy interface.</p>
-<div class="actions"><a class="btn primary" href="https://github.com/mk47brutal/Vexrin/releases/latest" data-release-download>Download Vexrin</a><a class="btn secondary" href="#playground">Explore the interface</a></div><p class="release-meta"><span data-release-version hidden></span> <a href="https://github.com/mk47brutal/Vexrin/releases/latest">Portable zip and Edge extension</a></p>
-<div class="note">Windows x64 · 49-day trial · Open source</div>
-</div>
-<div class="demo" id="demo">
-<div class="titlebar"><span class="traffic"><i></i><i></i><i></i></span> Vexrin · Downloads</div>
-<div class="demo-main">
-<aside class="sidebar"><div class="sidebrand">VEXRIN</div><div class="sideitem active" data-view="downloads">↓ Downloads</div><div class="sideitem" data-view="queues">≡ Queues</div><div class="sideitem" data-view="schedule">◷ Scheduler</div><div class="sideitem" data-view="browser">⌁ Browser</div><div class="sideitem" data-view="history">↺ History</div><div class="sideitem" data-view="insights">◈ Insights</div></aside>
-<div class="content">
-<div class="contenthead"><h3 id="demoTitle">Downloads</h3><button class="add" id="addUrl">+ Add URL</button></div>
-<div id="downloadsView">
-<div class="downloadrow selected"><div class="filetop"><b>Vexrin-Setup.exe</b><span>Downloading</span></div><div class="barbg"><div class="barfg" id="progress"></div></div><div class="meta"><span id="progressText">1.36 GB / 2.00 GB</span><span id="speed">18.4 MB/s · 00:36</span></div></div>
-<div class="downloadrow"><div class="filetop"><b>Project-Assets.7z</b><span>Paused</span></div><div class="barbg"><div class="barfg" style="width:43%"></div></div><div class="meta"><span>860 MB / 2.00 GB</span><span>Paused by user</span></div></div>
-<div class="downloadrow"><div class="filetop"><b>Ubuntu-Desktop.iso</b><span>Queued</span></div><div class="meta"><span>Waiting for slot</span><span>Queue #3</span></div></div>
-<div class="live"><span><i class="pulse"></i>Live transfer preview</span><strong id="liveRate">18.4 MB/s</strong></div>
-<div class="intel">
-  <div class="intel-head"><div><div class="intel-kicker">Vexrin Intelligence</div><div class="intel-file" id="intelFile">Vexrin-Setup.exe</div></div><span class="intel-badge">8 connections</span></div>
-  <div class="intel-grid"><div class="intel-stat"><span>TYPE</span><b>Application</b></div><div class="intel-stat"><span>SIZE</span><b>2.00 GB</b></div><div class="intel-stat"><span>SERVER</span><b>github.com</b></div><div class="intel-stat"><span>ETA</span><b id="intelEta">00:36</b></div></div>
-  <div class="connection-map" aria-label="8 active connections"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-  <div class="speed-control"><label>Speed limit</label><select id="speedLimit"><option>Unlimited</option><option>1 MB/s</option><option>5 MB/s</option><option>10 MB/s</option></select></div>
-  <div class="queue-tools"><button id="priorityBtn">↑ Priority</button><button id="pauseSelected">Pause</button><button id="removeSelected">Remove</button></div>
-</div>
-</div>
-<div id="queuesView" style="display:none"><div class="mini-list"><div class="mini"><b>Ubuntu-Desktop.iso</b><span>Queue #1</span></div><div class="mini"><b>Game-Patch.zip</b><span>Queue #2</span></div><div class="mini"><b>Project-Assets.7z</b><span>Paused</span></div></div></div>
-<div id="scheduleView" style="display:none"><div class="mini-list"><div class="mini"><b>Tonight</b><span>3 downloads</span></div><div class="mini"><b>Tomorrow</b><span>5 downloads</span></div><div class="mini"><b>Weekend</b><span>12 downloads</span></div></div></div>
-<div id="browserView" style="display:none"><div class="mini-list"><div class="mini"><b>Microsoft Edge</b><span>Connected</span></div><div class="mini"><b>Google Chrome</b><span>Connected</span></div><div class="mini"><b>Brave</b><span>Ready</span></div></div></div>
-<div id="historyView" style="display:none"><div class="mini-list">
-<div class="mini history-row"><div><b>Vexrin-Setup.exe</b><small>2.00 GB · Today · Downloads</small></div><span class="status-pill">Complete</span></div>
-<div class="mini history-row"><div><b>Project-Assets.7z</b><small>2.00 GB · Yesterday · Archives</small></div><span class="status-pill">Complete</span></div>
-<div class="mini history-row"><div><b>Ubuntu-Desktop.iso</b><small>4.10 GB · 2 days ago · ISOs</small></div><span>Re-download</span></div>
-</div></div>
-<div id="insightsView" style="display:none"><div class="insight-grid">
-<div class="insight-card"><span>DATA DOWNLOADED</span><strong>18.4 GB</strong><div class="insight-bar"><i style="width:76%"></i></div></div>
-<div class="insight-card"><span>AVG SPEED</span><strong>8.2 MB/s</strong><div class="insight-bar"><i style="width:61%"></i></div></div>
-<div class="insight-card"><span>FILES COMPLETED</span><strong>27</strong><div class="insight-bar"><i style="width:84%"></i></div></div>
-<div class="insight-card"><span>BEST SPEED</span><strong>42 MB/s</strong><div class="insight-bar"><i style="width:92%"></i></div></div>
-</div></div>
-</div></div></div>
-</div>
-</section>
+  <main>
+    <h1>Download big files without starting over.</h1>
+    <p class="lead">Vexrin is a download manager for Windows. It fetches each file over several connections at once, picks up where it stopped when the connection drops, and takes over downloads from your browser.</p>
 
-<section id="development" class="wrap reveal development-section">
-  <div class="section-label">Development</div>
-  <div class="dev-head">
-    <div>
-      <h2>What we're building next.</h2>
-      <p>Follow Vexrin's active development without leaving the website. Click a card to see what's being worked on, what is planned, and what is already shipping.</p>
+    <div class="get">
+      <a class="button" href="https://github.com/mk47brutal/Vexrin/releases/latest" data-release-download>Download for Windows</a>
+      <p class="release"><span data-release-version hidden></span> Free for 40 days. <a href="https://github.com/mk47brutal/Vexrin/releases/latest">Portable zip and Edge extension</a></p>
     </div>
-    <div class="dev-status"><span></span> Active development</div>
-  </div>
-  <div class="dev-grid">
-    <button class="dev-card active" data-dev="now">
-      <span class="dev-icon">↯</span><span class="dev-tag">NOW</span>
-      <strong>Core download experience</strong>
-      <small>Polishing transfers, queues, pause/resume and the main Windows workflow.</small>
-      <b>In progress <i>→</i></b>
-    </button>
-    <button class="dev-card" data-dev="next">
-      <span class="dev-icon">⌁</span><span class="dev-tag">NEXT</span>
-      <strong>Browser integration</strong>
-      <small>Making the Edge, Chrome and Brave handoff feel automatic and reliable.</small>
-      <b>Planned <i>→</i></b>
-    </button>
-    <button class="dev-card" data-dev="future">
-      <span class="dev-icon">✦</span><span class="dev-tag">ROADMAP</span>
-      <strong>Smarter download tools</strong>
-      <small>More scheduling, better retry handling, richer transfer details and quality-of-life improvements.</small>
-      <b>On the roadmap <i>→</i></b>
-    </button>
-    <button class="dev-card" data-dev="history">
-      <span class="dev-icon">↺</span><span class="dev-tag">PLANNED</span>
-      <strong>Download history & insights</strong>
-      <small>Search completed downloads and understand speed, data usage and your download habits.</small>
-      <b>Planned <i>→</i></b>
-    </button>
-    <button class="dev-card" data-dev="clipboard">
-      <span class="dev-icon">⌘</span><span class="dev-tag">PLANNED</span>
-      <strong>Smart link detection</strong>
-      <small>Detect copied download links and prepare them for Vexrin without interrupting the workflow.</small>
-      <b>Planned <i>→</i></b>
-    </button>
-  </div>
-  <div class="dev-detail" id="devDetail">
-    <div><span class="section-label">Current focus</span><h3 id="devDetailTitle">Core download experience</h3></div>
-    <p id="devDetailText">The current build is focused on making the desktop download workflow feel fast, clear and dependable: transfer progress, queues, pause/resume, retries and the trial/reward experience.</p>
-    <div class="dev-meter"><span id="devMeter"></span></div>
-    <div class="dev-meta"><span id="devMeta">Active build work</span><strong id="devPercent">In progress</strong></div>
-  </div>
-</section>
 
-<section id="search-intent" class="wrap reveal">
-<div class="section-label">Free download manager</div>
-<h2>A serious download manager for Windows.</h2>
-<p>Vexrin is a free Windows download manager and download accelerator for people who need pause and resume, multi-connection transfers, queues, scheduling, automatic retries and browser integration in one desktop app.</p>
-<div class="grid">
-<article class="feature"><div class="icon">⚡</div><h3>Download accelerator</h3><p>Use multiple connections when the server supports segmented transfers. Real speed depends on the server and network.</p></article>
-<article class="feature"><div class="icon">▣</div><h3>Windows download manager</h3><p>Manage large files, installers, archives and other downloads from a dedicated Windows interface.</p></article>
-<article class="feature"><div class="icon">⌁</div><h3>Chrome &amp; Edge integration</h3><p>Send supported browser downloads and links to Vexrin instead of managing every transfer in the browser.</p></article>
+    <figure class="file" aria-label="Example: one file downloading over eight connections">
+      <div class="file-head"><span class="file-name">studio-recording-final.mov</span><span class="muted">3.4 GB</span></div>
+      <div class="parts" aria-hidden="true">
+        <span class="part"><i style="--t:1.9s"></i></span>
+        <span class="part"><i style="--t:2.4s"></i></span>
+        <span class="part"><i style="--t:1.6s"></i></span>
+        <span class="part"><i style="--t:2.8s"></i></span>
+        <span class="part"><i style="--t:2.1s"></i></span>
+        <span class="part"><i style="--t:1.4s"></i></span>
+        <span class="part"><i style="--t:2.6s"></i></span>
+        <span class="part"><i style="--t:2.2s"></i></span>
+      </div>
+      <figcaption class="file-foot"><span>8 connections</span><span class="state"><span class="busy">Downloading</span><span class="done">Done</span></span></figcaption>
+    </figure>
+
+    <h2 id="features">What it does</h2>
+    <dl class="features">
+      <dt>Several connections</dt>
+      <dd>Large files are split into parts that download at the same time, when the server allows it.</dd>
+      <dt>Pause and resume</dt>
+      <dd>Stop a download and continue later, even after a restart. A connection that stalls is retried from where it stopped.</dd>
+      <dt>Browser downloads</dt>
+      <dd>The extension for Chrome, Edge and Brave hands file downloads to Vexrin. If Vexrin can't be reached, the browser keeps the download.</dd>
+      <dt>Video</dt>
+      <dd>Save videos from YouTube and most streaming sites in the quality you choose. DRM-protected video can't be saved.</dd>
+      <dt>Queues and schedules</dt>
+      <dd>Line up downloads and let them run at the time you set.</dd>
+      <dt>Expired links</dt>
+      <dd>Give an unfinished download a new link and keep the part you already have.</dd>
+      <dt>No account</dt>
+      <dd>Nothing to sign up for and no tracking. Vexrin checks GitHub for updates and asks before installing one.</dd>
+    </dl>
+
+    <h2 id="setup">Setup</h2>
+    <ol class="steps">
+      <li>Download the installer and run it.</li>
+      <li>Add the browser extension: in Vexrin, click the globe button at the top and follow the steps.</li>
+      <li>Click download links as usual. Vexrin takes the files from there.</li>
+    </ol>
+
+    <h2>Trial and license</h2>
+    <p>Vexrin is free to try for 40 days with every feature. Opening it on consecutive days adds a few extra days. After the trial, a license key keeps new downloads going; downloads already in your list can still be finished.</p>
+  </main>
+
+  <footer>
+    <nav aria-label="More">
+      <a href="https://github.com/mk47brutal/Vexrin">Source on GitHub</a>
+      <a href="https://github.com/mk47brutal/Vexrin/releases">All releases</a>
+      <a href="download-manager.html">What a download manager is for</a>
+      <a href="idm-alternative.html">Vexrin and IDM</a>
+      <a href="https://github.com/mk47brutal/Vexrin/blob/main/docs/PRIVACY.md">Privacy</a>
+    </nav>
+    <p>Vexrin is an independent project.</p>
+  </footer>
 </div>
-</section>
-
-<section id="features" class="wrap reveal"><div class="section-label">The useful stuff</div><h2>Made for downloads that matter.</h2><p>Vexrin puts the controls you actually need in one quiet desktop workflow — without ads, accounts or a cluttered interface.</p>
-<div class="feature-grid">
-<article class="feature feature-main"><div class="feature-glow"></div><div class="feature-top"><div class="icon">↯</div><span class="feature-index">01</span></div><div class="feature-copy"><h3>Multi-connection transfers</h3><p>Split supported downloads across multiple connections to make better use of available bandwidth.</p></div><div class="feature-foot"><span>TRANSFER ENGINE</span><i>↗</i></div></article>
-<article class="feature"><div class="feature-top"><div class="icon">↻</div><span class="feature-index">02</span></div><div class="feature-copy"><h3>Pause & resume</h3><p>Stop a transfer and pick it back up later without losing completed progress.</p></div><div class="feature-foot"><span>CONTROL</span><i>↗</i></div></article>
-<article class="feature"><div class="feature-top"><div class="icon">⌁</div><span class="feature-index">03</span></div><div class="feature-copy"><h3>Browser integration</h3><p>Send supported downloads from Edge, Chrome and Brave straight to Vexrin.</p></div><div class="feature-foot"><span>BROWSER</span><i>↗</i></div></article>
-<article class="feature"><div class="feature-top"><div class="icon">≡</div><span class="feature-index">04</span></div><div class="feature-copy"><h3>Queues & scheduling</h3><p>Organize large batches and decide when queued transfers are allowed to start.</p></div><div class="feature-foot"><span>ORGANIZE</span><i>↗</i></div></article>
-<article class="feature"><div class="feature-top"><div class="icon">↗</div><span class="feature-index">05</span></div><div class="feature-copy"><h3>Automatic retries</h3><p>Recover from temporary connection failures without manually restarting a transfer.</p></div><div class="feature-foot"><span>RELIABILITY</span><i>↗</i></div></article>
-<article class="feature"><div class="feature-top"><div class="icon">▣</div><span class="feature-index">06</span></div><div class="feature-copy"><h3>Local-first workflow</h3><p>Keep download management on your Windows machine with no account required for normal use.</p></div><div class="feature-foot"><span>LOCAL</span><i>↗</i></div></article>
-</div></section>
-
-<section id="playground" class="wrap reveal"><div class="section-label">Interactive preview</div><h2>See the workflow before you install it.</h2><p>Click around. This preview is deliberately interactive so the site feels like Vexrin, not a static poster.</p>
-<div class="interactive">
-<div class="panel"><div class="section-label">Transfer control</div><h3>Try the live demo</h3><p>Switch views in the mock app above, or watch the transfer meter move automatically.</p><div class="actions"><button class="btn secondary" id="pauseDemo">Pause transfer</button><button class="btn secondary" id="resetDemo">Reset</button></div></div>
-<div class="panel"><div class="section-label">What you can organize</div><div class="tabs"><button class="tab active" data-tab="tab-downloads">Downloads</button><button class="tab" data-tab="tab-queues">Queues</button><button class="tab" data-tab="tab-schedule">Scheduling</button></div>
-<div class="tabpane active" id="tab-downloads"><div class="mini-list"><div class="mini"><b>Large installers</b><span>Pause / resume</span></div><div class="mini"><b>Archives</b><span>Retry on failure</span></div></div></div>
-<div class="tabpane" id="tab-queues"><div class="mini-list"><div class="mini"><b>Morning queue</b><span>4 files</span></div><div class="mini"><b>Night queue</b><span>9 files</span></div></div></div>
-<div class="tabpane" id="tab-schedule"><div class="scheduler"><div class="day"><b>Mon</b><div class="slot"></div></div><div class="day"><b>Tue</b></div><div class="day active"><b>Wed</b><div class="slot"></div><div class="slot"></div></div><div class="day"><b>Thu</b></div><div class="day"><b>Fri</b><div class="slot"></div></div><div class="day"><b>Sat</b></div><div class="day"><b>Sun</b></div></div></div>
-</div></div></section>
-
-
-<section id="trial" class="wrap reveal"><div class="section-label">Try Vexrin</div><h2>A generous trial that rewards consistency.</h2><p>Start with 49 days. Keep a daily streak during the trial and unlock extra time at meaningful milestones.</p>
-<div class="trial-wrap">
-<div class="trial-card">
-  <div class="trial-top"><div><div class="trial-badge">✦ 49-day trial</div><div class="trial-days">49 <span>days to start</span></div></div><div class="section-label">No account required</div></div>
-  <p class="trial-copy">The trial starts when Vexrin is first used. Streak rewards are earned once per milestone, so consistent use can extend your time without turning the system into an endless daily check-in loop.</p><div class="actions"><button class="btn secondary" id="checkinStreak">Check in today</button><span class="note" id="checkinStatus">Browser demo streak · not connected to the desktop app</span></div>
-</div>
-<div class="streak-card">
-  <div class="streak-head"><div><div class="section-label">Reward streak</div><h3 style="margin:4px 0 0">Keep the run alive.</h3></div><div class="streak-count" id="streakCount">1 <span class="streak-label">day</span></div></div>
-  <div class="streak-track">
-    <div class="milestone earned"><b>3</b><span>+1 day</span></div>
-    <div class="milestone"><b>7</b><span>+2 days</span></div>
-    <div class="milestone"><b>14</b><span>+3 days</span></div>
-    <div class="milestone"><b>21</b><span>+5 days</span></div>
-    <div class="milestone"><b>30</b><span>+7 days</span></div>
-    <div class="milestone"><b>45</b><span>+10 days</span></div>
-  </div>
-  <p class="streak-note">Maximum milestone rewards shown here add 28 bonus days, taking the 49-day base trial up to 77 days.</p>
-</div>
-</div></section>
-
-<section id="how" class="wrap reveal"><div class="section-label">How it works</div><h2>Three steps. Then let it run.</h2><div class="steps">
-<div class="step"><div class="num">01 / INSTALL</div><h3>Install Vexrin</h3><p>Grab the current Windows release and launch the desktop app.</p></div>
-<div class="step"><div class="num">02 / CONNECT</div><h3>Connect your browser</h3><p>Use the Browser section to set up supported Edge, Chrome or Brave integration.</p></div>
-<div class="step"><div class="num">03 / MANAGE</div><h3>Download your way</h3><p>Pause, resume, retry, queue and schedule from one place.</p></div>
-</div></section>
-
-<section id="faq" class="wrap reveal"><div class="section-label">FAQ</div><h2>Questions, answered.</h2><div class="faq"><details><summary>Is Vexrin a free download manager for Windows?</summary><p>Vexrin is designed as a free Windows download manager. Check the current release and licensing information for the build you install.</p></details>
-<details><summary>Is Vexrin an IDM alternative?</summary><p>Vexrin is an independent download manager with multi-connection transfers, pause/resume, queues, scheduling, retries and browser integration. It is not affiliated with Internet Download Manager.</p></details>
-
-<details><summary>Is Vexrin free?</summary><p>Check the current release and licensing information on GitHub for the version you use. Vexrin does not require an account for its normal workflow.</p></details>
-<details><summary>Can Vexrin make downloads faster?</summary><p>It can improve throughput when a server supports multiple connections and a single connection is the bottleneck. There is no guaranteed speed multiplier.</p></details>
-<details><summary>Does Vexrin work with Edge and Chrome?</summary><p>Vexrin includes browser integration for Microsoft Edge, Google Chrome and Brave through its browser extension.</p></details>
-<details><summary>Why use Vexrin instead of a browser alone?</summary><p>Vexrin gives you dedicated controls for pausing, resuming, retrying, queueing and scheduling downloads.</p></details>
-</div></section>
-
-<section class="wrap reveal"><div class="cta"><div class="section-label">Get started</div><h2>Take control of your downloads.</h2><p>Download Vexrin for Windows and try the desktop workflow for yourself.</p><div class="actions"><a class="btn primary" href="https://github.com/mk47brutal/Vexrin/releases/latest" data-release-download>Get Vexrin</a><a class="btn secondary" href="https://github.com/mk47brutal/Vexrin">View source</a></div></div></section>
-</main>
-<footer><div class="wrap">© 2026 Vexrin · <a href="PRIVACY.md">Privacy</a> · <a href="LICENSING.md">Licensing</a> · <a href="EXTENSION.md">Browser extension</a></div></footer>
-
-<div class="toast" id="toast"></div>
-<div class="modal" id="modal"><div class="modal-card"><h3>Add a download</h3><p>Try the interaction. This demo does not start a real download.</p><input id="urlInput" placeholder="https://example.com/file.zip" autocomplete="off"><div class="modal-actions"><button class="btn secondary" id="closeModal">Cancel</button><button class="btn primary" id="addDemo">Add to preview</button></div></div></div>
-
-<script>
-const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
-function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.classList.remove("show"),2200)}
-const views={downloads:$("#downloadsView"),queues:$("#queuesView"),schedule:$("#scheduleView"),browser:$("#browserView"),history:$("#historyView"),insights:$("#insightsView")};
-const viewLabels={downloads:"Downloads",queues:"Queues",schedule:"Scheduler",browser:"Browser",history:"History",insights:"Insights"};
-
-function switchView(v){
-  const target=views[v];
-  if(!target) return false;
-  Object.entries(views).forEach(([key,el])=>{
-    if(!el) return;
-    const active=key===v;
-    el.hidden=!active;
-    el.style.display=active?"block":"none";
-    el.setAttribute("aria-hidden",String(!active));
-  });
-  $(".sideitem").forEach(item=>{
-    const active=item.dataset.view===v;
-    item.classList.toggle("active",active);
-    item.setAttribute("aria-selected",String(active));
-  });
-  const title=$("#demoTitle");
-  if(title) title.textContent=viewLabels[v];
-  return true;
-}
-
-const demoRoot=$("#demo");
-if(demoRoot){
-  demoRoot.addEventListener("click",event=>{
-    const item=event.target.closest(".sideitem");
-    if(item && demoRoot.contains(item)){
-      event.preventDefault();
-      switchView(item.dataset.view);
-      toast((viewLabels[item.dataset.view]||"View")+" opened");
-    }
-  });
-  demoRoot.addEventListener("keydown",event=>{
-    const item=event.target.closest(".sideitem");
-    if(item && (event.key==="Enter" || event.key===" ")){
-      event.preventDefault();
-      switchView(item.dataset.view);
-      toast((viewLabels[item.dataset.view]||"View")+" opened");
-    }
-  });
-  $(".sideitem").forEach(item=>{
-    item.setAttribute("role","tab");
-    item.setAttribute("tabindex","0");
-  });
-  switchView("downloads");
-}
-let progress=68,paused=false,speedMode="Unlimited";
-const tick=()=>{if(!paused && $("#progress") && $("#progressText") && $("#speed") && $("#liveRate")){progress=Math.min(100,progress+.18);const limit=Number.parseFloat(speedMode)||Infinity;const base=16+Math.sin(Date.now()/700)*3.5;const rate=Math.min(base,limit);const eta=Math.max(1,Math.round((100-progress)*1.7));$("#progress").style.width=progress+"%";const gb=(progress*2/100).toFixed(2);$("#progressText").textContent=gb+" GB / 2.00 GB";$("#speed").textContent=rate.toFixed(1)+" MB/s · "+eta+"s";$("#liveRate").textContent=rate.toFixed(1)+" MB/s";if($("#intelEta"))$("#intelEta").textContent="00:"+String(eta).padStart(2,"0");if(progress>=100){paused=true;toast("Demo transfer completed");}}};setInterval(tick,700);
-$("#pauseDemo")?.addEventListener("click",()=>{paused=!paused;$("#pauseDemo").textContent=paused?"Resume transfer":"Pause transfer";toast(paused?"Transfer paused":"Transfer resumed")});
-$("#resetDemo")?.addEventListener("click",()=>{progress=68;paused=false;if($("#pauseDemo"))$("#pauseDemo").textContent="Pause transfer";toast("Demo reset")});
-$("#speedLimit")?.addEventListener("change",e=>{speedMode=e.target.value;toast("Speed limit: "+speedMode)});
-$("#pauseSelected")?.addEventListener("click",()=>{paused=!paused;$("#pauseSelected").textContent=paused?"Resume":"Pause";toast(paused?"Selected download paused":"Selected download resumed")});
-$("#priorityBtn")?.addEventListener("click",()=>toast("Vexrin-Setup.exe moved to queue priority #1"));
-$("#removeSelected")?.addEventListener("click",()=>{const row=$(".downloadrow.selected");if(!row){toast("Select a download first");return}const name=row.querySelector("b")?.textContent||"Download";row.remove();$("#intelFile")&&( $("#intelFile").textContent="No download selected" );toast(name+" removed from preview")});
-
-$$(".tab").forEach(btn=>btn.onclick=()=>{$$(".tab").forEach(x=>x.classList.remove("active"));$$(".tabpane").forEach(x=>x.classList.remove("active"));btn.classList.add("active");$("#"+btn.dataset.tab).classList.add("active")});
-const modal=$("#modal");$("#addUrl")?.addEventListener("click",()=>{modal?.classList.add("open");setTimeout(()=>$("#urlInput")?.focus(),50)});$("#closeModal")?.addEventListener("click",()=>modal?.classList.remove("open"));modal?.addEventListener("click",e=>{if(e.target===modal)modal.classList.remove("open")});$("#addDemo")?.addEventListener("click",()=>{const val=$("#urlInput")?.value.trim();modal?.classList.remove("open");toast(val?"Added to preview queue":"Paste a URL to add a demo download");if($("#urlInput"))$("#urlInput").value=""});
-const observer=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add("visible")}),{threshold:.12});$$(".reveal").forEach(e=>observer.observe(e));
-document.addEventListener("keydown",e=>{if(e.key==="Escape")modal.classList.remove("open")});
-
-const trialMilestones=[3,7,14,21,30,45];
-const rewardDays=[1,2,3,5,7,10];
-const streakKey="vexrin-demo-streak-v3";
-let demoStreak=1;
-try{
-  const saved=JSON.parse(localStorage.getItem(streakKey)||"null");
-  const today=new Date().toISOString().slice(0,10);
-  if(saved?.date===today){demoStreak=Math.max(1,Number(saved.streak)||1)}
-  else if(saved?.date){
-    const prev=new Date(saved.date+"T00:00:00");
-    const now=new Date(today+"T00:00:00");
-    const diff=Math.round((now-prev)/86400000);
-    demoStreak=diff===1?Math.max(1,Number(saved.streak||1)+1):1;
-  }
-}catch{}
-function renderStreak(){
-  const count=$("#streakCount");
-  if(count)count.innerHTML=demoStreak+' <span class="streak-label">'+(demoStreak===1?'day':'days')+'</span>';
-  $("#trial .milestone").forEach((el,i)=>el.classList.toggle("earned",demoStreak>=trialMilestones[i]));
-}
-function checkIn(){
-  const today=new Date().toISOString().slice(0,10);
-  localStorage.setItem(streakKey,JSON.stringify({date:today,streak:demoStreak}));
-  const earned=trialMilestones.reduce((sum,day,i)=>sum+(demoStreak>=day?rewardDays[i]:0),0);
-  const status=$("#checkinStatus");
-  if(status)status.textContent=earned?("Browser demo · +"+earned+" bonus days earned"): "Browser demo · keep the streak going";
-  toast("Streak checked in · "+demoStreak+" day"+(demoStreak===1?"":"s"));
-}
-$("#checkinStreak")?.addEventListener("click",checkIn);
-$("#mobileNavToggle")?.addEventListener("click",()=>{
-  const nav=$("#mobileNavToggle"),menu=$(".navlinks"),open=menu.classList.toggle("open");
-  nav.setAttribute("aria-expanded",String(open));
-});
-$(".navlinks a").forEach(a=>a.addEventListener("click",()=>{$(".navlinks")?.classList.remove("open");$("#mobileNavToggle")?.setAttribute("aria-expanded","false")}));
-$(".feature").forEach(card=>card.addEventListener("click",()=>{card.classList.toggle("selected");toast(card.querySelector("h3")?.textContent+" selected")}));
-renderStreak();
-const initialSelected=$(".downloadrow.selected");
-if(initialSelected && $("#intelFile")) $("#intelFile").textContent=initialSelected.querySelector("b")?.textContent||"Download";
-
-$(".downloadrow").forEach(row=>row.addEventListener("click",()=>{ 
-  $(".downloadrow").forEach(x=>x.classList.remove("selected"));
-  row.classList.add("selected");
-  const name=row.querySelector("b")?.textContent||"Download";
-  if($("#intelFile"))$("#intelFile").textContent=name;
-  toast(name+" selected");
-}));
-const devData={
-  now:{title:"Core download experience",text:"The current build is focused on making the desktop download workflow feel fast, clear and dependable: transfer progress, queues, pause/resume, retries and the trial/reward experience.",meta:"Active build work",percent:"In progress",width:"62%"},
-  next:{title:"Browser integration",text:"The next focus is a smoother handoff from supported browsers, with clearer connection status and less manual setup when the extension is available.",meta:"Next milestone",percent:"Planned",width:"38%"},
-  future:{title:"Smarter download tools",text:"The roadmap includes deeper scheduling, stronger retry handling, richer transfer details and more quality-of-life improvements around large download batches.",meta:"Roadmap",percent:"Planned",width:"22%"},
-  history:{title:"Download history & insights",text:"A searchable history plus download analytics for completed files, total data, average speed and peak performance.",meta:"Planned feature",percent:"Planned",width:"18%"},
-  clipboard:{title:"Smart link detection",text:"Vexrin will be able to recognize copied download links and prepare them for the download workflow with minimal interruption.",meta:"Planned feature",percent:"Planned",width:"12%"}
-};
-$(".dev-card").forEach(card=>card.addEventListener("click",()=>{
-  $(".dev-card").forEach(x=>x.classList.remove("active")); card.classList.add("active");
-  const d=devData[card.dataset.dev]; if(!d)return;
-  $("#devDetailTitle").textContent=d.title; $("#devDetailText").textContent=d.text;
-  $("#devMeta").textContent=d.meta; $("#devPercent").textContent=d.percent; $("#devMeter").style.width=d.width;
-}));
-
-
-</script>
 <script src="release.js" defer></script>
 </body>
 </html>
