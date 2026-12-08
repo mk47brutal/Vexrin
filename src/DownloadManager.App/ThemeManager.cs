@@ -18,7 +18,7 @@ internal static class ThemeManager
     [
         new("VexrinDark", "Vexrin Dark", "Charcoal with a restrained purple accent (default)", "#17161C", "#211F28", "#7558E0"),
         new("VexrinLight", "Vexrin Light", "Light surfaces, dark text, purple accent", "#F4F4F6", "#FFFFFF", "#6644D6"),
-        new("Midnight", "Midnight", "Near-black, almost no borders, deep violet", "#0B0B0E", "#131318", "#6347D4"),
+        new("Midnight", "Midnight", "Cool blue-black, flat surfaces, deep indigo-violet", "#08090C", "#11131A", "#5E4CDC"),
         new("Classic", "Classic", "Neutral grays, grid lines, traditional progress bars", "#E4E5E8", "#FFFFFF", "#3E9A50"),
         new("Terminal", "Terminal", "Dark charcoal, amber accent, monospace numbers", "#0E100F", "#151816", "#D9A548"),
     ];
