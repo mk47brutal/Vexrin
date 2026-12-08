@@ -1,4 +1,4 @@
-name: Deploy Fetchly website
+name: Deploy Vexrin website
 
 on:
   push:
@@ -15,14 +15,14 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  deploy:
+  # Upload and deploy run in separate jobs (GitHub's recommended layout): by the time the deploy job starts, the
+  # uploaded artifact is visible to the deploy API. In one job, deploy-pages sometimes asked a second after the upload
+  # and got "No artifacts named github-pages were found".
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -35,8 +35,24 @@ jobs:
         with:
           path: docs
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
+        continue-on-error: true
         uses: actions/deploy-pages@v4
 
-# Force a fresh Pages deployment after the previous artifact lookup failure.
+      # Still not visible (GitHub API delay): wait and try once more before failing the run.
+      - name: Wait before retrying
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+
+      - name: Deploy to GitHub Pages (retry)
+        id: retry
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
