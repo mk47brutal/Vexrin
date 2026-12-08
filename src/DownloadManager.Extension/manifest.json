@@ -51,7 +51,8 @@
         "https://*/*"
       ],
       "js": [
-        "content/overlay.js"
+        "content/overlay.js",
+        "content/magnet.js"
       ],
       "run_at": "document_start",
       "all_frames": true,

@@ -1,3 +1,5 @@
+using DownloadManager.Core.Torrents;
+
 namespace DownloadManager.Core;
 
 /// <summary>Persistent state of a single download plus a few runtime-only fields.</summary>
@@ -29,6 +31,10 @@ public sealed class DownloadItem
     /// <summary>Set for video-page links (see <see cref="MediaFormats"/>): the download is handled by the media engine. Null = plain file.</summary>
     public string? MediaFormat { get; set; }
 
+    /// <summary>Set for BitTorrent downloads (magnet links and .torrent files): handled by the torrent engine.</summary>
+    public TorrentState? Torrent { get; set; }
+    public bool IsTorrent => Torrent is not null;
+
     // Browser request context is intentionally runtime-only. Cookies are never persisted to disk.
     public string? BrowserCookieHeader { get; set; }
     public string? BrowserUserAgent { get; set; }
@@ -38,6 +44,8 @@ public sealed class DownloadItem
     public double BytesPerSecond { get; set; }
     /// <summary>Short transient message such as "Retrying in 4s (attempt 2/5)".</summary>
     public string? StatusNote { get; set; }
+    /// <summary>Peers, upload, files and trackers of a running torrent.</summary>
+    public TorrentLive? TorrentLive { get; set; }
 
     public string FinalPath => Path.Combine(DestinationDirectory, FileName);
 

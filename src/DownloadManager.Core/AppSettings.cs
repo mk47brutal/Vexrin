@@ -1,4 +1,5 @@
 using System.Text.Json;
+using DownloadManager.Core.Torrents;
 
 namespace DownloadManager.Core;
 
@@ -27,6 +28,26 @@ public sealed class AppSettings
     /// <summary>A version the user chose to skip; it is not offered again automatically.</summary>
     public string? SkippedUpdateVersion { get; set; }
 
+    // ---- BitTorrent ----
+    /// <summary>Port other peers connect to; 0 = pick one at the first start and keep it.</summary>
+    public int TorrentPort { get; set; }
+    public bool TorrentDht { get; set; } = true;
+    public bool TorrentPeerExchange { get; set; } = true;
+    public bool TorrentLocalPeers { get; set; } = true;
+    public bool TorrentPortForwarding { get; set; } = true;
+    /// <summary>"Prefer", "Require" or "Off".</summary>
+    public string TorrentEncryption { get; set; } = "Prefer";
+    /// <summary>0 = unlimited.</summary>
+    public long TorrentDownloadLimitKBps { get; set; }
+    /// <summary>0 = unlimited.</summary>
+    public long TorrentUploadLimitKBps { get; set; }
+    public int TorrentMaxConnections { get; set; } = 200;
+    public bool TorrentSeed { get; set; } = true;
+    /// <summary>Stop seeding at this share ratio; 0 = no limit.</summary>
+    public double TorrentSeedRatio { get; set; } = 1.0;
+    /// <summary>Stop seeding after this many minutes; 0 = no limit.</summary>
+    public int TorrentSeedMinutes { get; set; }
+
     public AppSettings Normalized() => new()
     {
         MaxConnections = Math.Clamp(MaxConnections, 1, 16),
@@ -48,6 +69,18 @@ public sealed class AppSettings
         EmbedVideoExtras = EmbedVideoExtras,
         CheckForUpdates = CheckForUpdates,
         SkippedUpdateVersion = Version.TryParse(SkippedUpdateVersion, out var skipped) ? skipped.ToString() : null,
+        TorrentPort = TorrentPort is >= 1024 and <= 65535 ? TorrentPort : 0,
+        TorrentDht = TorrentDht,
+        TorrentPeerExchange = TorrentPeerExchange,
+        TorrentLocalPeers = TorrentLocalPeers,
+        TorrentPortForwarding = TorrentPortForwarding,
+        TorrentEncryption = TorrentEncryption is "Require" or "Off" ? TorrentEncryption : "Prefer",
+        TorrentDownloadLimitKBps = Math.Clamp(TorrentDownloadLimitKBps, 0, 10_000_000),
+        TorrentUploadLimitKBps = Math.Clamp(TorrentUploadLimitKBps, 0, 10_000_000),
+        TorrentMaxConnections = Math.Clamp(TorrentMaxConnections, 10, 2000),
+        TorrentSeed = TorrentSeed,
+        TorrentSeedRatio = double.IsFinite(TorrentSeedRatio) ? Math.Round(Math.Clamp(TorrentSeedRatio, 0, 100), 2) : 1.0,
+        TorrentSeedMinutes = Math.Clamp(TorrentSeedMinutes, 0, 60 * 24 * 365),
     };
 }
 
@@ -62,9 +95,15 @@ public sealed class AppSettingsStore
     private readonly SpeedLimiter _limiter;
     private readonly DownloadManagerOptions _managerOptions;
     private readonly string _builtInDownloadDirectory;
+    private readonly TorrentOptions? _torrent;
 
-    public AppSettingsStore(IDownloadRepository repo, EngineOptions engine, SpeedLimiter limiter, DownloadManagerOptions managerOptions)
+    /// <summary>Runs after saved settings were applied (the torrent engine picks up its new options here).</summary>
+    public Func<Task>? AfterSave { get; set; }
+
+    public AppSettingsStore(IDownloadRepository repo, EngineOptions engine, SpeedLimiter limiter, DownloadManagerOptions managerOptions,
+        TorrentOptions? torrent = null)
     {
+        _torrent = torrent;
         _repo = repo;
         _engine = engine;
         _limiter = limiter;
@@ -87,6 +126,12 @@ public sealed class AppSettingsStore
             catch (JsonException) { /* corrupt value: fall back to defaults */ }
         }
         Current = settings.Normalized();
+        if (_torrent is not null && Current.TorrentPort == 0)
+        {
+            // A fixed port lets routers and firewalls remember the rule; choose one once, outside the busy 6881-6889 range.
+            Current.TorrentPort = Random.Shared.Next(20000, 60000);
+            await _repo.SetSettingAsync(Key, JsonSerializer.Serialize(Current, Json), ct).ConfigureAwait(false);
+        }
         Apply();
     }
 
@@ -95,6 +140,7 @@ public sealed class AppSettingsStore
         Current = settings.Normalized();
         await _repo.SetSettingAsync(Key, JsonSerializer.Serialize(Current, Json), ct).ConfigureAwait(false);
         Apply();
+        if (AfterSave is { } after) await after().ConfigureAwait(false);
     }
 
     private void Apply()
@@ -106,5 +152,20 @@ public sealed class AppSettingsStore
         _managerOptions.DefaultDirectory = Current.DownloadFolder ?? _builtInDownloadDirectory;
         _engine.EmbedMediaExtras = Current.EmbedVideoExtras;
         _engine.CategoryRoot = Current.AutoCategorize ? _managerOptions.DefaultDirectory : null;
+        if (_torrent is { } t)
+        {
+            t.ListenPort = Current.TorrentPort;
+            t.EnableDht = Current.TorrentDht;
+            t.EnablePeerExchange = Current.TorrentPeerExchange;
+            t.EnableLocalPeerDiscovery = Current.TorrentLocalPeers;
+            t.EnablePortForwarding = Current.TorrentPortForwarding;
+            t.Encryption = Current.TorrentEncryption;
+            t.MaxDownloadBytesPerSecond = Current.TorrentDownloadLimitKBps * 1024;
+            t.MaxUploadBytesPerSecond = Current.TorrentUploadLimitKBps * 1024;
+            t.MaxConnections = Current.TorrentMaxConnections;
+            t.SeedAfterDownload = Current.TorrentSeed;
+            t.SeedRatioLimit = Current.TorrentSeedRatio;
+            t.SeedTimeLimitMinutes = Current.TorrentSeedMinutes;
+        }
     }
 }

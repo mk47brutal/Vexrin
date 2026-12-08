@@ -3,7 +3,7 @@ import { normalizeSite } from './lib/eligibility.js';
 import { YOUTUBE_FORMATS } from './lib/youtube.js';
 
 const $ = (id) => document.getElementById(id);
-const BOOLS = ['enabled', 'interceptDownloads', 'fallbackToBrowser', 'notifyOnSend', 'pageButtons', 'sniffMedia'];
+const BOOLS = ['enabled', 'interceptDownloads', 'fallbackToBrowser', 'notifyOnSend', 'pageButtons', 'sniffMedia', 'torrents'];
 
 async function load() {
   const s = await loadSettings();

@@ -34,6 +34,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "Create a &desktop shortcut"; Flags: unchecked
 Name: "browserintegration"; Description: "Set up Vexrin in your default Chromium browser"; Flags: checkedonce
+Name: "torrentassoc"; Description: "Open &magnet links and .torrent files with Vexrin"; Flags: checkedonce
 
 [Files]
 Source: "{#SourceDir}\Vexrin.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -45,6 +46,16 @@ Source: "..\scripts\setup-browser-extension.ps1"; DestDir: "{app}"; Flags: ignor
 [Registry]
 ; Edge external-extension registration.
 Root: HKLM; Subkey: "Software\Microsoft\Edge\Extensions\cbafdifjimnbobpngmfljjlhnaklfkpe"; ValueType: string; ValueName: "update_url"; ValueData: "https://edge.microsoft.com/extensionwebstorebase/v1/crx"; Flags: uninsdeletekey
+; .torrent files and magnet: links (optional task). Vexrin.exe forwards them to the running app, which shows the file list.
+Root: HKA; Subkey: "Software\Classes\Vexrin.Torrent"; ValueType: string; ValueName: ""; ValueData: "BitTorrent file"; Flags: uninsdeletekey; Tasks: torrentassoc
+Root: HKA; Subkey: "Software\Classes\Vexrin.Torrent\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Vexrin.exe,0"; Tasks: torrentassoc
+Root: HKA; Subkey: "Software\Classes\Vexrin.Torrent\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Vexrin.exe"" ""%1"""; Tasks: torrentassoc
+Root: HKA; Subkey: "Software\Classes\.torrent"; ValueType: string; ValueName: ""; ValueData: "Vexrin.Torrent"; Flags: uninsdeletevalue; Tasks: torrentassoc
+Root: HKA; Subkey: "Software\Classes\.torrent\OpenWithProgids"; ValueType: string; ValueName: "Vexrin.Torrent"; ValueData: ""; Flags: uninsdeletevalue; Tasks: torrentassoc
+Root: HKA; Subkey: "Software\Classes\magnet"; ValueType: string; ValueName: ""; ValueData: "URL:Magnet link"; Flags: createvalueifdoesntexist; Tasks: torrentassoc
+Root: HKA; Subkey: "Software\Classes\magnet"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""; Flags: createvalueifdoesntexist; Tasks: torrentassoc
+Root: HKA; Subkey: "Software\Classes\magnet\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Vexrin.exe,0"; Tasks: torrentassoc
+Root: HKA; Subkey: "Software\Classes\magnet\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Vexrin.exe"" ""%1"""; Flags: uninsdeletevalue; Tasks: torrentassoc
 
 [Icons]
 Name: "{group}\Vexrin"; Filename: "{app}\Vexrin.exe"

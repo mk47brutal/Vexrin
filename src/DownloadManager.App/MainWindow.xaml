@@ -145,6 +145,13 @@
                             <TextBlock Grid.Column="1" Text="Queues and scheduler" VerticalAlignment="Center" />
                         </Grid>
                     </Button>
+                    <Button Style="{StaticResource GhostButton}" Click="TorrentSettings_Click" ToolTip="Torrent settings: port, speed limits, seeding" Margin="0,0,0,2" Padding="10,8">
+                        <Grid Width="190">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="26" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource Glyph}" Text="&#xE8E5;" HorizontalAlignment="Left" />
+                            <TextBlock Grid.Column="1" Text="Torrents" VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
                     <Button Style="{StaticResource GhostButton}" Click="License_Click" ToolTip="License" Margin="0,0,0,2" Padding="10,8">
                         <Grid Width="190">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="26" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
@@ -239,13 +246,14 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Grid>
                     <TextBox x:Name="UrlBox" MinHeight="42" Padding="40,0,12,0" FontSize="13.5"
-                             ToolTip="Paste a link and press Enter. YouTube links ask for a quality first. You can also drop a link onto the window." />
+                             ToolTip="Paste a link and press Enter. YouTube links ask for a quality first, magnet links show their files. You can also drop a link or a .torrent file onto the window." />
                     <TextBlock Style="{StaticResource Glyph}" Text="&#xE71B;" FontSize="14" HorizontalAlignment="Left"
                                Margin="14,0,0,0" Foreground="{DynamicResource FaintBrush}" IsHitTestVisible="False" />
-                    <TextBlock Text="Paste a download or YouTube link" IsHitTestVisible="False" FontSize="13.5"
+                    <TextBlock Text="Paste a download, YouTube or magnet link" IsHitTestVisible="False" FontSize="13.5"
                                Foreground="{DynamicResource FaintBrush}" VerticalAlignment="Center" Margin="41,0,0,0">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
@@ -259,7 +267,14 @@
                         </TextBlock.Style>
                     </TextBlock>
                 </Grid>
-                <Button Grid.Column="1" Content="Add" IsDefault="True" Margin="10,0,0,0" MinHeight="42" Padding="26,0"
+                <Button Grid.Column="1" Margin="10,0,0,0" MinHeight="42" Padding="14,0" Style="{StaticResource GhostButton}"
+                        Click="OpenTorrent_Click" ToolTip="Open a .torrent file">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource Glyph}" Text="&#xE8E5;" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="Torrent" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Content="Add" IsDefault="True" Margin="10,0,0,0" MinHeight="42" Padding="26,0"
                         Style="{StaticResource PrimaryButton}" Click="Add_Click" />
             </Grid>
 
@@ -319,7 +334,7 @@
                               CanUserResizeRows="False" SelectionMode="Extended" SelectionUnit="FullRow"
                               KeyDown="Grid_KeyDown" MouseDoubleClick="Grid_DoubleClick">
                         <DataGrid.ContextMenu>
-                            <ContextMenu>
+                            <ContextMenu Opened="RowMenu_Opened">
                                 <MenuItem Header="Open file" Click="OpenFile_Click" />
                                 <MenuItem Header="Show in folder" Click="OpenFolder_Click" />
                                 <MenuItem Header="Copy URL" Click="CopyUrl_Click" />
@@ -334,6 +349,9 @@
                                     <MenuItem Header="(loading)" />
                                 </MenuItem>
                                 <MenuItem Header="Stop" Click="Stop_Click" />
+                                <Separator x:Name="TorrentMenuSeparator" />
+                                <MenuItem x:Name="TorrentDetailsMenu" Header="Torrent details..." Click="TorrentDetails_Click" />
+                                <MenuItem x:Name="SeedingMenu" Header="Stop seeding" Click="Seeding_Click" />
                                 <Separator />
                                 <MenuItem Header="Delete..." Click="Delete_Click" />
                             </ContextMenu>

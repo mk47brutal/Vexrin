@@ -5,6 +5,7 @@
     <Project Path="src/DownloadManager.NativeHost/DownloadManager.NativeHost.csproj" />
     <Project Path="src/DownloadManager.Networking/DownloadManager.Networking.csproj" />
     <Project Path="src/DownloadManager.Storage/DownloadManager.Storage.csproj" />
+    <Project Path="src/DownloadManager.Torrent/DownloadManager.Torrent.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/Fetchly.LicenseIssuer/Fetchly.LicenseIssuer.csproj" />

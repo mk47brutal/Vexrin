@@ -22,7 +22,11 @@ public static class IpcProtocol
     {
         "ping", "get_status", "add_download", "pause_download", "resume_download",
         "cancel_download", "get_recent_downloads", "open_downloads_folder", "probe_media",
+        "add_torrent", "open_torrent_file",
     };
+
+    /// <summary>Commands only the local app itself may send (a second Vexrin.exe started by Windows). The native host refuses them.</summary>
+    public static readonly IReadOnlySet<string> LocalOnlyCommands = new HashSet<string>(StringComparer.Ordinal) { "open_torrent_file" };
 
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -58,3 +62,9 @@ public sealed class IpcResponse
 
     public byte[] ToBytes() => JsonSerializer.SerializeToUtf8Bytes(this, IpcProtocol.Json);
 }
+
+/// <summary>
+/// What the app did with a torrent request: "opened" (the Add torrent window is showing so the user can choose files),
+/// "added" (downloading), or "duplicate" (that torrent is already in the list).
+/// </summary>
+public sealed record TorrentRequestResult(string Outcome, string? Name = null);

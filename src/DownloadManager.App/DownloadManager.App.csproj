@@ -30,5 +30,6 @@
     <ProjectReference Include="..\DownloadManager.Core\DownloadManager.Core.csproj" />
     <ProjectReference Include="..\DownloadManager.Networking\DownloadManager.Networking.csproj" />
     <ProjectReference Include="..\DownloadManager.Storage\DownloadManager.Storage.csproj" />
+    <ProjectReference Include="..\DownloadManager.Torrent\DownloadManager.Torrent.csproj" />
   </ItemGroup>
 </Project>

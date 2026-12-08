@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   notifyOnSend: true,
   pageButtons: true,         // show the "Download with Vexrin" button over videos and images (when enabled)
   sniffMedia: true,          // remember video/audio files the page loads so they can be downloaded from the popup
+  torrents: true,            // magnet links and .torrent downloads open in Vexrin's torrent window (when enabled)
   minSizeMB: 0,              // ignore browser downloads smaller than this (0 = no limit)
   excludedSites: [],         // hosts that are never intercepted
   youtubeFormat: DEFAULT_YOUTUBE_FORMAT, // quality used by the YouTube page button (the menus and popup let you choose)
@@ -17,7 +18,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
 export function normalizeSettings(raw) {
   const s = { ...DEFAULT_SETTINGS };
   if (raw && typeof raw === 'object') {
-    for (const key of ['enabled', 'interceptDownloads', 'fallbackToBrowser', 'notifyOnSend', 'pageButtons', 'sniffMedia']) {
+    for (const key of ['enabled', 'interceptDownloads', 'fallbackToBrowser', 'notifyOnSend', 'pageButtons', 'sniffMedia', 'torrents']) {
       if (typeof raw[key] === 'boolean') s[key] = raw[key];
     }
     const size = Number(raw.minSizeMB);

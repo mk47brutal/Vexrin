@@ -16,6 +16,7 @@ public sealed class IpcCommandHandler
     private readonly string _appVersion;
     private readonly ILogger _log;
     private readonly Func<ProbeMediaRequest, CancellationToken, Task<MediaProbeResult>>? _probeMedia;
+    private readonly Func<AddTorrentRequest, CancellationToken, Task<TorrentRequestResult>>? _addTorrent;
 
     public IpcCommandHandler(
         DownloadManagerService manager,
@@ -24,8 +25,10 @@ public sealed class IpcCommandHandler
         string? appVersion = null,
         LicenseService? license = null,
         ILogger? logger = null,
-        Func<ProbeMediaRequest, CancellationToken, Task<MediaProbeResult>>? probeMedia = null)
+        Func<ProbeMediaRequest, CancellationToken, Task<MediaProbeResult>>? probeMedia = null,
+        Func<AddTorrentRequest, CancellationToken, Task<TorrentRequestResult>>? addTorrent = null)
     {
+        _addTorrent = addTorrent;
         _probeMedia = probeMedia;
         _manager = manager;
         _options = options;
@@ -184,6 +187,33 @@ public sealed class IpcCommandHandler
                 }
             }
 
+            case "add_torrent":
+            case "open_torrent_file":
+            {
+                AddTorrentRequest? torrent;
+                IpcError? err;
+                var parsed = req.Command == "add_torrent"
+                    ? IpcParser.TryGetAddTorrent(req.Payload, out torrent, out err)
+                    : IpcParser.TryGetOpenTorrentFile(req.Payload, out torrent, out err);
+                if (!parsed) return IpcResponse.Fail(req.Id, err!);
+                if (_addTorrent is null)
+                    return IpcResponse.Fail(req.Id, "not_supported", "Torrent downloads are not available.");
+
+                // The same torrent already in the list: say so instead of asking again.
+                if (torrent!.Magnet is { } magnet && _manager.FindTorrent(magnet.InfoHash) is { } known)
+                    return IpcResponse.Success(req.Id, Describe(known, duplicate: true));
+
+                var result = await _addTorrent(torrent, ct).ConfigureAwait(false);
+                _log.LogInformation("Torrent request from {Source}: {Outcome}", torrent.Source, result.Outcome);
+                return IpcResponse.Success(req.Id, new
+                {
+                    torrent = true,
+                    outcome = result.Outcome,
+                    fileName = result.Name,
+                    duplicate = result.Outcome == "duplicate",
+                });
+            }
+
             case "open_downloads_folder":
                 if (_openFolder is null)
                     return IpcResponse.Fail(req.Id, "not_supported", "Opening folders is not available.");
@@ -196,6 +226,7 @@ public sealed class IpcCommandHandler
     }
 
     // Never includes the URL: it may carry signed tokens.
+    // (A torrent's address is a magnet link, which is not secret, but it is left out the same way.)
     private static object Describe(DownloadItem i, bool duplicate, bool downloadedBefore = false, bool refreshed = false) => new
     {
         id = i.Id.ToString("D"),
