@@ -17,6 +17,12 @@ public sealed record UpdateInfo(
 /// app's own version, not from the release tag: tags in this repository have not always matched the app version.
 /// Downloads are only accepted from this repository's release URLs and are checked against the size and the SHA-256
 /// digest GitHub publishes for every asset.
+/// <para>
+/// Every release carries a small <c>latest.json</c> (version, tag, installer name, size, SHA-256). It is read through
+/// github.com's ordinary download link, which has no request limit. The GitHub API, which allows only 60 anonymous
+/// requests an hour per IP address (shared by everyone behind the same public address), is used only for releases
+/// made before the manifest existed.
+/// </para>
 /// </summary>
 public sealed class UpdateChecker
 {
@@ -26,19 +32,88 @@ public sealed class UpdateChecker
     private readonly HttpClient _http;
     private readonly Version _current;
     private readonly Uri _latestUrl;
+    private readonly Uri _manifestUrl;
+    private readonly Uri _releasePageBase;
     private readonly string _allowedDownloadPrefix;
 
+    public const string ManifestName = "latest.json";
+    private static readonly Regex SafeTag = new(@"^[A-Za-z0-9._-]{1,40}$", RegexOptions.CultureInvariant);
+
     public UpdateChecker(HttpClient http, Version current, string repository = DefaultRepository,
-        Uri? apiBase = null, string? allowedDownloadPrefix = null)
+        Uri? apiBase = null, string? allowedDownloadPrefix = null, Uri? webBase = null)
     {
         _http = http ?? throw new ArgumentNullException(nameof(http));
         _current = Normalize(current);
         _latestUrl = new Uri(apiBase ?? new Uri("https://api.github.com/"), $"repos/{repository}/releases/latest");
+        var web = webBase ?? new Uri("https://github.com/");
+        _manifestUrl = new Uri(web, $"{repository}/releases/latest/download/{ManifestName}");
+        _releasePageBase = new Uri(web, $"{repository}/releases/tag/");
         _allowedDownloadPrefix = allowedDownloadPrefix ?? $"https://github.com/{repository}/releases/download/";
     }
 
     /// <summary>The newest release's installer when it is newer than this build; otherwise null.</summary>
     public async Task<UpdateInfo?> CheckAsync(CancellationToken ct = default)
+    {
+        var (found, fromManifest) = await TryManifestAsync(ct).ConfigureAwait(false);
+        if (found) return fromManifest;
+        return await CheckApiAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Reads latest.json from the newest release. Found = false when that release has none (or it is unusable).</summary>
+    private async Task<(bool Found, UpdateInfo? Update)> TryManifestAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, _manifestUrl);
+            request.Headers.UserAgent.Clear();
+            request.Headers.UserAgent.ParseAdd($"Vexrin/{_current}");
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromSeconds(30));
+            using var response = await _http.SendAsync(request, timeout.Token).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode) return (false, null);
+            if (response.Content.Headers.ContentLength is > 64 * 1024) return (false, null);
+            var json = await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false);
+            if (!TryParseManifest(json, _allowedDownloadPrefix, _releasePageBase, out var latest)) return (false, null);
+            return (true, latest.Version > _current ? latest : null);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+        {
+            return (false, null); // try the API instead
+        }
+    }
+
+    /// <summary>
+    /// Pure part of the manifest check (unit-tested). The installer address is built from the tag and the file name, so a
+    /// manifest can only ever point at this repository's own release downloads.
+    /// </summary>
+    public static bool TryParseManifest(string json, string allowedDownloadPrefix, Uri releasePageBase, out UpdateInfo update)
+    {
+        update = null!;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object) return false;
+            var tag = Str(root, "tag");
+            var installer = Str(root, "installer");
+            var sha = Str(root, "sha256");
+            var size = root.TryGetProperty("size", out var s) && s.ValueKind == JsonValueKind.Number && s.TryGetInt64(out var n) ? n : 0;
+            if (tag is null || !SafeTag.IsMatch(tag) || installer is null || size <= 0) return false;
+            if (sha is null || sha.Length != 64 || !sha.All(Uri.IsHexDigit)) return false;
+            var match = InstallerName.Match(installer);
+            if (!match.Success || !Version.TryParse(match.Groups[1].Value, out var version)) return false;
+            if (Str(root, "version") is { } stated && Version.TryParse(stated, out var v) && Normalize(v) != Normalize(version)) return false;
+
+            var url = new Uri(allowedDownloadPrefix + tag + "/" + installer);
+            update = new UpdateInfo(Normalize(version), tag, installer, url, size, sha.ToLowerInvariant(),
+                new Uri(releasePageBase, tag), "");
+            return true;
+        }
+        catch (JsonException) { return false; }
+        catch (UriFormatException) { return false; }
+    }
+
+    private async Task<UpdateInfo?> CheckApiAsync(CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, _latestUrl);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
@@ -49,6 +124,10 @@ public sealed class UpdateChecker
 
         using var response = await _http.SendAsync(request, timeout.Token).ConfigureAwait(false);
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return null;   // no releases yet
+        if (response.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.TooManyRequests)
+            throw new DownloadException(
+                "GitHub is limiting update checks from your network right now. Try again in about an hour, " +
+                "or get the newest version from the Vexrin releases page.", response.StatusCode) { IsTransient = true };
         if (!response.IsSuccessStatusCode)
             throw new DownloadException($"GitHub answered {(int)response.StatusCode} when checking for updates.", response.StatusCode);
         var json = await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false);
