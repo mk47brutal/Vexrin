@@ -28,6 +28,14 @@ check(new RegExp(`^## ${expected.replace('.', '\\.')}\\b`, 'm').test(read('CHANG
 
 check(/<ReleaseDate[^>]*>\d{4}-\d{2}-\d{2}<\/ReleaseDate>/.test(read('Directory.Build.props')), 'Directory.Build.props needs <ReleaseDate>yyyy-MM-dd</ReleaseDate> (used by the license updates window)');
 
+// ---- website: version in the structured data, and every download button connected to the latest release
+const site = read('docs/index.html');
+check(new RegExp(`"softwareVersion":"${expected.replaceAll('.', '\\.')}"`).test(site), `docs/index.html softwareVersion is not ${expected}`);
+for (const page of ['docs/index.html', 'docs/download-manager.html', 'docs/idm-alternative.html']) {
+  const html = read(page);
+  check(html.includes('data-release-download') && html.includes('src="release.js"'), `${page} download buttons are not connected to release.js`);
+}
+
 // ---- no stale version literals in release plumbing
 for (const f of ['.github/workflows/release.yml', '.github/workflows/build.yml', 'scripts/build-installer.ps1', 'scripts/build-exe.ps1',
   'scripts/package-edge-extension.ps1', 'installer/Fetchly.iss', 'docs/EDGE-STORE.md']) {
