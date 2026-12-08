@@ -17,6 +17,14 @@ public sealed class HostMessageProcessor
         if (!IpcParser.TryParse(message, out var request, out var error, out var id))
             return IpcResponse.Fail(id, error).ToBytes();
 
+        // Local files are opened only by Vexrin itself, never on a browser's request.
+        if (IpcProtocol.LocalOnlyCommands.Contains(request.Command))
+            return IpcResponse.Fail(id, "not_allowed", "This command is not available to the browser.").ToBytes();
+
+        if (request.Command == "add_torrent" &&
+            !IpcParser.TryGetAddTorrent(request.Payload, out _, out var torrentError))
+            return IpcResponse.Fail(id, torrentError).ToBytes();
+
         // Fail early on bad payloads so nothing malformed ever reaches the app.
         if (request.Command == "add_download" &&
             !IpcParser.TryGetAddDownload(request.Payload, out _, out var addError))
@@ -44,9 +52,14 @@ public sealed class HostMessageProcessor
         }
 
         var reply = await _forwarder
-            .ForwardAsync(message, id, launchIfNeeded: request.Command is "add_download" or "probe_media", ct,
+            .ForwardAsync(message, id, launchIfNeeded: request.Command is "add_download" or "probe_media" or "add_torrent", ct,
                 // yt-dlp may take a while to read a video page; everything else answers at once.
-                replyTimeout: request.Command == "probe_media" ? TimeSpan.FromSeconds(90) : null)
+                replyTimeout: request.Command switch
+                {
+                    "probe_media" => TimeSpan.FromSeconds(90),
+                    "add_torrent" => TimeSpan.FromSeconds(45), // the app first fetches the .torrent file
+                    _ => null,
+                })
             .ConfigureAwait(false);
 
         return reply.Length <= IpcProtocol.MaxResponseBytes

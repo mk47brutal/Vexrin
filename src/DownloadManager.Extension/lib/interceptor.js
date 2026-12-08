@@ -8,6 +8,7 @@
 //
 // Every browser API is injected so the logic runs under Node without a browser.
 import { evaluateDownload } from './eligibility.js';
+import { evaluateTorrent } from './torrents.js';
 
 export const RECHECK_DELAY_MS = 350;
 const MAX_KEPT = 300;
@@ -80,27 +81,38 @@ export function createInterceptor({
       if (kept.has(id)) return 'skipped';
 
       const settings = await loadSettings();
-      const verdict = evaluateDownload(item, settings, getHint(item));
-      if (!verdict.intercept) return 'declined';
+      const hint = getHint(item);
+      // A .torrent file opens Vexrin's torrent window (choose files there) instead of being saved as a file.
+      const torrent = evaluateTorrent(item, settings, hint);
+      const verdict = torrent.send ? torrent : evaluateDownload(item, settings, hint);
+      if (!torrent.send && !verdict.intercept) return 'declined';
 
       clearTimerFor(id);
       const context = await buildContext(verdict.url, verdict.referrer);
-      const result = await send('add_download', {
-        url: verdict.url,
-        source: 'browser',
-        ...(verdict.fileName ? { fileName: verdict.fileName } : {}),
-        ...(item.mime ? { mime: item.mime } : {}),
-        ...context,
-      });
+      const result = torrent.send
+        ? await send('add_torrent', {
+          url: verdict.url,
+          source: 'browser',
+          ...(verdict.fileName ? { fileName: verdict.fileName } : {}),
+          ...context,
+        })
+        : await send('add_download', {
+          url: verdict.url,
+          source: 'browser',
+          ...(verdict.fileName ? { fileName: verdict.fileName } : {}),
+          ...(item.mime ? { mime: item.mime } : {}),
+          ...context,
+        });
 
       if (result.ok) {
         accepted.add(id);
         await removeFromBrowser(id);
         if (settings.notifyOnSend) {
           notify(
-            result.data?.refreshed ? 'Download address updated in Vexrin'
-              : result.data?.duplicate ? 'Already in Vexrin'
-                : result.data?.downloadedBefore ? 'Sent to Vexrin (downloaded before)' : 'Sent to Vexrin',
+            torrent.send ? (result.data?.duplicate ? 'Torrent already in Vexrin' : 'Torrent opened in Vexrin')
+              : result.data?.refreshed ? 'Download address updated in Vexrin'
+                : result.data?.duplicate ? 'Already in Vexrin'
+                  : result.data?.downloadedBefore ? 'Sent to Vexrin (downloaded before)' : 'Sent to Vexrin',
             result.data?.fileName || verdict.fileName || 'Download added',
           );
         }

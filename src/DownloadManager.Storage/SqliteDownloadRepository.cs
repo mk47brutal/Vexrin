@@ -8,7 +8,7 @@ public sealed class SqliteDownloadRepository : IDownloadRepository
 {
     private const string Columns =
         "id, url, file_name, file_name_locked, destination_directory, temp_path, status, total_bytes, " +
-        "downloaded_bytes, accepts_ranges, etag, last_modified, error_message, created_at, completed_at, segment_count, queue_name, referrer, media_format";
+        "downloaded_bytes, accepts_ranges, etag, last_modified, error_message, created_at, completed_at, segment_count, queue_name, referrer, media_format, torrent_json";
 
     private readonly string _connectionString;
     private readonly SemaphoreSlim _writeLock = new(1, 1);
@@ -48,7 +48,7 @@ public sealed class SqliteDownloadRepository : IDownloadRepository
             cmd.CommandText = $"""
                 INSERT INTO downloads ({Columns})
                 VALUES ($id, $url, $file_name, $locked, $dest, $temp, $status, $total, $done, $ranges,
-                        $etag, $lastmod, $error, $created, $completed, $segments, $queue, $referrer, $media)
+                        $etag, $lastmod, $error, $created, $completed, $segments, $queue, $referrer, $media, $torrent)
                 ON CONFLICT(id) DO UPDATE SET
                     url = excluded.url,
                     file_name = excluded.file_name,
@@ -67,7 +67,8 @@ public sealed class SqliteDownloadRepository : IDownloadRepository
                     segment_count = excluded.segment_count,
                     queue_name = excluded.queue_name,
                     referrer = excluded.referrer,
-                    media_format = excluded.media_format;
+                    media_format = excluded.media_format,
+                    torrent_json = excluded.torrent_json;
                 """;
             Add(cmd, "$id", item.Id.ToString("D"));
             Add(cmd, "$url", item.Url);
@@ -88,6 +89,7 @@ public sealed class SqliteDownloadRepository : IDownloadRepository
             Add(cmd, "$queue", item.QueueName);
             Add(cmd, "$referrer", item.Referrer);
             Add(cmd, "$media", item.MediaFormat);
+            Add(cmd, "$torrent", item.Torrent?.Serialize());
             await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
         }
         finally { _writeLock.Release(); }
@@ -272,5 +274,6 @@ public sealed class SqliteDownloadRepository : IDownloadRepository
         QueueName = r.GetString(16),
         Referrer = NullableString(r, 17),
         MediaFormat = NullableString(r, 18),
+        Torrent = DownloadManager.Core.Torrents.TorrentState.Deserialize(NullableString(r, 19)),
     };
 }

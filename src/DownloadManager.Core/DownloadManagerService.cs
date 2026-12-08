@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Runtime.Versioning;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using DownloadManager.Core.Torrents;
 
 namespace DownloadManager.Core;
 
@@ -35,6 +36,27 @@ public sealed class DownloadManagerService : IAsyncDisposable
 
     public event EventHandler<DownloadChangedEventArgs>? Changed;
     public event EventHandler<Guid>? Removed;
+
+    private ITorrentBackend? _torrents;
+
+    /// <summary>The torrent engine (set once at start-up). Without it torrents cannot be added.</summary>
+    public ITorrentBackend? Torrents
+    {
+        get => _torrents;
+        set
+        {
+            if (_torrents is not null) _torrents.StateChanged -= OnTorrentStateChanged;
+            _torrents = value;
+            if (value is not null) value.StateChanged += OnTorrentStateChanged;
+        }
+    }
+
+    private void OnTorrentStateChanged(object? sender, DownloadItem item)
+    {
+        if (!_items.ContainsKey(item.Id)) return;
+        _ = SafeSaveAsync(item);
+        Raise(item);
+    }
 
     public DownloadManagerService(
         IDownloadRepository repo,
@@ -99,7 +121,7 @@ public sealed class DownloadManagerService : IAsyncDisposable
             // A download can be interrupted between the final file move and the
             // database write. Treat an existing valid final file as completed
             // instead of downloading it again on the next launch.
-            if (item.Status != DownloadStatus.Completed && File.Exists(item.FinalPath))
+            if (!item.IsTorrent && item.Status != DownloadStatus.Completed && File.Exists(item.FinalPath))
             {
                 try
                 {
@@ -131,7 +153,7 @@ public sealed class DownloadManagerService : IAsyncDisposable
             // A stale database record may point at a missing partial file. Keep
             // the item resumable, but reset byte bookkeeping so the engine does
             // not trust offsets that no longer exist.
-            if (item.Status is DownloadStatus.Paused or DownloadStatus.Failed &&
+            if (!item.IsTorrent && item.Status is DownloadStatus.Paused or DownloadStatus.Failed &&
                 item.DownloadedBytes > 0 && !HasPartialData(item))
             {
                 item.DownloadedBytes = 0;
@@ -236,6 +258,114 @@ public sealed class DownloadManagerService : IAsyncDisposable
         return item;
     }
 
+    /// <summary>
+    /// Adds a BitTorrent download. With a <paramref name="preview"/> the file list is known and
+    /// <paramref name="skippedFiles"/> are left out; with only a <paramref name="magnet"/> everything is downloaded once
+    /// peers have sent the file list. The same torrent is never added twice: the existing download is returned.
+    /// </summary>
+    public async Task<(DownloadItem Item, bool Existing)> AddTorrentAsync(
+        TorrentPreview? preview,
+        MagnetInfo? magnet = null,
+        IReadOnlyCollection<int>? skippedFiles = null,
+        string? destinationDirectory = null,
+        string? queueName = null,
+        bool startNow = true,
+        CancellationToken ct = default)
+    {
+        _license?.EnsureCanDownload();
+        if (_torrents is null) throw new InvalidOperationException("Torrent downloads are not available.");
+        if (preview is null && magnet is null) throw new ArgumentException("A torrent or a magnet link is required.");
+
+        var hash = preview?.InfoHash ?? magnet!.InfoHash;
+        if (FindTorrent(hash) is { } existing) return (existing, true);
+
+        var dir = string.IsNullOrWhiteSpace(destinationDirectory) ? _options.DefaultDirectory : destinationDirectory;
+        if (!Path.IsPathFullyQualified(dir))
+            throw new ArgumentException("Destination directory must be an absolute path.", nameof(destinationDirectory));
+        var queue = string.IsNullOrWhiteSpace(queueName) ? QueueInfo.MainName : queueName;
+        if (!_queues.TryGetValue(queue, out var queueInfo))
+            throw new ArgumentException($"Unknown queue '{queue}'.", nameof(queueName));
+
+        var skipped = preview is null ? new List<int>()
+            : (skippedFiles ?? []).Where(i => i >= 0 && i < preview.Files.Count).Distinct().Order().ToList();
+        if (preview is not null && skipped.Count == preview.Files.Count)
+            throw new ArgumentException("Choose at least one file to download.", nameof(skippedFiles));
+
+        var name = preview?.Name ?? magnet!.Name ?? hash;
+        var item = new DownloadItem
+        {
+            Url = magnet?.Canonical ?? new MagnetInfo(hash, preview!.Name, preview.Trackers.Take(10).ToList(), "").Canonical,
+            FileName = FileNameHelper.Sanitize(name),
+            FileNameLocked = true,
+            DestinationDirectory = Path.GetFullPath(dir),
+            TempPath = "",
+            Status = DownloadStatus.Queued,
+            QueueName = queueInfo.Name,
+            TotalBytes = preview is null ? -1
+                : preview.Files.Where(f => !skipped.Contains(f.Index)).Sum(f => f.Length),
+            Torrent = new TorrentState
+            {
+                InfoHash = hash,
+                MetadataPath = preview?.MetadataPath,
+                SkippedFiles = skipped,
+                IsPrivate = preview?.IsPrivate ?? false,
+            },
+        };
+
+        await _repo.SaveAsync(item, ct).ConfigureAwait(false);
+        _items[item.Id] = item;
+        Raise(item);
+        if (startNow) await PumpAsync(item.QueueName).ConfigureAwait(false);
+        return (item, false);
+    }
+
+    /// <summary>The download of the torrent with this info hash, or null.</summary>
+    public DownloadItem? FindTorrent(string infoHash) =>
+        _items.Values.FirstOrDefault(i => string.Equals(i.Torrent?.InfoHash, infoHash, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Changes which files of a torrent are downloaded (the size shown follows).</summary>
+    public async Task SetTorrentFilesAsync(Guid id, IReadOnlyCollection<int> skipped, long totalSelectedBytes)
+    {
+        var item = Get(id);
+        if (item.Torrent is null || _torrents is null) throw new InvalidOperationException("This is not a torrent download.");
+        await _torrents.SetSkippedFilesAsync(item, skipped).ConfigureAwait(false);
+        item.Torrent.SkippedFiles = skipped.Distinct().Order().ToList();
+        if (totalSelectedBytes >= 0) item.TotalBytes = totalSelectedBytes;
+        // Choosing more files of a finished torrent makes it a download again.
+        if (item.Status == DownloadStatus.Completed && item.DownloadedBytes < item.TotalBytes)
+        {
+            item.Status = DownloadStatus.Queued;
+            item.CompletedAt = null;
+            await _torrents.StopSeedingAsync(item).ConfigureAwait(false);
+            await SafeSaveAsync(item).ConfigureAwait(false);
+            Raise(item);
+            await PumpAsync(item.QueueName).ConfigureAwait(false);
+            return;
+        }
+        await SafeSaveAsync(item).ConfigureAwait(false);
+        Raise(item);
+    }
+
+    /// <summary>Writes every torrent's state (upload totals, seeding time) to the database. Used when the app closes.</summary>
+    public async Task SaveTorrentsAsync()
+    {
+        foreach (var item in _items.Values.Where(i => i.IsTorrent).ToList())
+            await SafeSaveAsync(item).ConfigureAwait(false);
+    }
+
+    /// <summary>Starts or stops uploading a finished torrent to other peers.</summary>
+    public async Task SetSeedingAsync(Guid id, bool seed)
+    {
+        var item = Get(id);
+        if (item.Torrent is null || _torrents is null) throw new InvalidOperationException("This is not a torrent download.");
+        if (item.Status != DownloadStatus.Completed) throw new InvalidOperationException("Only finished torrents can seed.");
+        item.Torrent.SeedingStopped = !seed;
+        if (seed) await _torrents.StartSeedingAsync(item).ConfigureAwait(false);
+        else await _torrents.StopSeedingAsync(item).ConfigureAwait(false);
+        await SafeSaveAsync(item).ConfigureAwait(false);
+        Raise(item);
+    }
+
     private string NewTempPath(Guid id, string destinationDirectory)
     {
         var root = _options.PartialFilesInDestination
@@ -335,7 +465,7 @@ public sealed class DownloadManagerService : IAsyncDisposable
 
         if (item.Status is DownloadStatus.Completed or DownloadStatus.Cancelled) return;
 
-        TempFiles.DeleteAll(item.TempPath);
+        await DeletePartialDataAsync(item).ConfigureAwait(false);
         ResetProgress(item);
         item.Status = DownloadStatus.Cancelled;
         await SafeSaveAsync(item).ConfigureAwait(false);
@@ -362,6 +492,8 @@ public sealed class DownloadManagerService : IAsyncDisposable
             throw new InvalidOperationException("This download has already finished.");
         if (item.MediaFormat is not null)
             throw new InvalidOperationException("Video page downloads find their own address. Use Resume instead.");
+        if (item.IsTorrent)
+            throw new InvalidOperationException("Torrents find their peers themselves. Use Resume instead.");
         if (!UrlValidator.TryParse(newUrl, out var uri, out var error))
             throw new ArgumentException(error, nameof(newUrl));
 
@@ -405,7 +537,7 @@ public sealed class DownloadManagerService : IAsyncDisposable
     public void BeginAddressRefresh(Guid id, DateTimeOffset? now = null)
     {
         var item = Get(id);
-        if (item.Status == DownloadStatus.Completed || item.MediaFormat is not null)
+        if (item.Status == DownloadStatus.Completed || item.MediaFormat is not null || item.IsTorrent)
             throw new InvalidOperationException("Only unfinished file downloads can get a new address.");
         _awaitingAddress[id] = (now ?? DateTimeOffset.UtcNow) + AddressRefreshWindow;
     }
@@ -423,7 +555,7 @@ public sealed class DownloadManagerService : IAsyncDisposable
         foreach (var (id, until) in _awaitingAddress)
         {
             if (until < at) { _awaitingAddress.TryRemove(id, out _); continue; }
-            if (!_items.TryGetValue(id, out var item) || item.Status == DownloadStatus.Completed) continue;
+            if (!_items.TryGetValue(id, out var item) || item.Status == DownloadStatus.Completed || item.IsTorrent) continue;
             if (names.Any(n => string.Equals(n, item.FileName, StringComparison.OrdinalIgnoreCase))) return item;
         }
         return null;
@@ -437,7 +569,7 @@ public sealed class DownloadManagerService : IAsyncDisposable
             throw new InvalidOperationException("Delete the completed download and add it again to re-download it.");
         await CancelAsync(id).ConfigureAwait(false);
         // A restart is a clean slate, so the partial file can move to the current preferred location.
-        item.TempPath = NewTempPath(id, item.DestinationDirectory);
+        if (!item.IsTorrent) item.TempPath = NewTempPath(id, item.DestinationDirectory);
         await StartAsync(id, ct).ConfigureAwait(false);
     }
 
@@ -446,8 +578,17 @@ public sealed class DownloadManagerService : IAsyncDisposable
         var item = Get(id);
         if (_running.ContainsKey(id)) await CancelAsync(id).ConfigureAwait(false);
 
-        TempFiles.DeleteAll(item.TempPath);
-        if (deleteFile && item.Status == DownloadStatus.Completed)
+        if (item.IsTorrent)
+        {
+            // Unfinished torrent data is partial and goes; a finished torrent's files stay unless the user asked.
+            if (_torrents is not null)
+            {
+                try { await _torrents.RemoveAsync(item, deleteFiles: deleteFile || item.Status != DownloadStatus.Completed, forget: true).ConfigureAwait(false); }
+                catch (Exception ex) { _log.LogWarning(ex, "Could not remove torrent {Id}", id); }
+            }
+        }
+        else TempFiles.DeleteAll(item.TempPath);
+        if (deleteFile && item.Status == DownloadStatus.Completed && !item.IsTorrent)
         {
             try { File.Delete(item.FinalPath); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -693,7 +834,7 @@ public sealed class DownloadManagerService : IAsyncDisposable
         {
             if (run.Reason == StopReason.Cancel)
             {
-                TempFiles.DeleteAll(item.TempPath);
+                await DeletePartialDataAsync(item).ConfigureAwait(false);
                 ResetProgress(item);
                 item.Status = DownloadStatus.Cancelled;
             }
@@ -759,6 +900,14 @@ public sealed class DownloadManagerService : IAsyncDisposable
     {
         try { run.Cts.Cancel(); }
         catch (ObjectDisposedException) { }
+    }
+
+    private async Task DeletePartialDataAsync(DownloadItem item)
+    {
+        if (!item.IsTorrent) { TempFiles.DeleteAll(item.TempPath); return; }
+        if (_torrents is null) return;
+        try { await _torrents.RemoveAsync(item, deleteFiles: true).ConfigureAwait(false); }
+        catch (Exception ex) { _log.LogWarning(ex, "Could not delete torrent data for {Id}", item.Id); }
     }
 
     private static bool HasPartialData(DownloadItem item)

@@ -20,6 +20,7 @@
     <ProjectReference Include="..\..\src\DownloadManager.Networking\DownloadManager.Networking.csproj" />
     <ProjectReference Include="..\..\src\DownloadManager.Storage\DownloadManager.Storage.csproj" />
     <ProjectReference Include="..\..\src\DownloadManager.NativeHost\DownloadManager.NativeHost.csproj" />
+    <ProjectReference Include="..\..\src\DownloadManager.Torrent\DownloadManager.Torrent.csproj" />
   </ItemGroup>
   <!-- Safety net: WPF app files (and their generated *.g.cs) can never be compiled into the test project,
        even if they get copied into this folder by mistake. -->

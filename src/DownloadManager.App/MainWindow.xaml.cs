@@ -10,6 +10,8 @@ using System.Windows.Shell;
 using System.Windows.Threading;
 using System.Windows.Media.Animation;
 using DownloadManager.Core;
+using DownloadManager.Core.Net;
+using DownloadManager.Core.Torrents;
 using DownloadManager.Networking;
 
 namespace DownloadManager.UI;
@@ -295,14 +297,100 @@ public partial class MainWindow : Window
 
     private async void Window_Drop(object sender, DragEventArgs e)
     {
+        // .torrent files dragged from Explorer.
+        if (e.Data.GetDataPresent(DataFormats.FileDrop) && e.Data.GetData(DataFormats.FileDrop) is string[] files)
+        {
+            var torrents = files.Where(f => f.EndsWith(".torrent", StringComparison.OrdinalIgnoreCase) && File.Exists(f)).ToList();
+            foreach (var file in torrents) TorrentUi.ShowAdd(TorrentSource.FromFile(file), Path.GetFileNameWithoutExtension(file));
+            if (torrents.Count == 0) Info("Drop a link or a .torrent file here.");
+            return;
+        }
         if (e.Data.GetDataPresent(DataFormats.UnicodeText))
             await AddUrlsAsync(e.Data.GetData(DataFormats.UnicodeText) as string);
+    }
+
+    // ---------------- torrents ----------------
+
+    private void OpenTorrent_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Open a torrent file",
+            Filter = "Torrent files (*.torrent)|*.torrent",
+            Multiselect = true,
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        foreach (var file in dialog.FileNames) TorrentUi.ShowAdd(TorrentSource.FromFile(file), Path.GetFileNameWithoutExtension(file));
+    }
+
+    private void TorrentSettings_Click(object sender, RoutedEventArgs e) => new TorrentSettingsWindow { Owner = this }.ShowDialog();
+
+    private void RowMenu_Opened(object sender, RoutedEventArgs e)
+    {
+        var torrent = Selected().FirstOrDefault(i => i.IsTorrent);
+        var visible = torrent is null ? Visibility.Collapsed : Visibility.Visible;
+        TorrentMenuSeparator.Visibility = visible;
+        TorrentDetailsMenu.Visibility = visible;
+        SeedingMenu.Visibility = torrent?.Status == DownloadStatus.Completed ? Visibility.Visible : Visibility.Collapsed;
+        SeedingMenu.Header = torrent?.TorrentLive?.IsSeeding == true ? "Stop seeding" : "Start seeding";
+    }
+
+    private void TorrentDetails_Click(object sender, RoutedEventArgs e)
+    {
+        var item = Selected().FirstOrDefault(i => i.IsTorrent);
+        if (item is null) { Info("Select a torrent first."); return; }
+        new TorrentDetailsWindow(item) { Owner = this }.Show();
+    }
+
+    private async void Seeding_Click(object sender, RoutedEventArgs e)
+    {
+        var item = Selected().FirstOrDefault(i => i.IsTorrent && i.Status == DownloadStatus.Completed);
+        if (item is null) return;
+        try { await Manager.SetSeedingAsync(item.Id, seed: item.TorrentLive?.IsSeeding != true); }
+        catch (Exception ex) { Info(ex.Message); }
+    }
+
+    /// <summary>Magnet links and links to .torrent files open the Add torrent window instead of being downloaded as files.</summary>
+    private static bool IsTorrentLink(string url) =>
+        MagnetLinks.IsMagnet(url) ||
+        (Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https" &&
+         uri.AbsolutePath.EndsWith(".torrent", StringComparison.OrdinalIgnoreCase));
+
+    private static void OpenTorrentLink(string url)
+    {
+        if (MagnetLinks.TryParse(url, out var magnet, out var error))
+        {
+            if (Manager.FindTorrent(magnet.InfoHash) is { } known)
+            {
+                MessageBox.Show(App.MainWin!, $"This torrent is already in your list as \"{known.FileName}\".", "Vexrin");
+                return;
+            }
+            TorrentUi.ShowAdd(TorrentSource.FromMagnet(magnet.Link), magnet.Name ?? "Magnet link", magnet);
+            return;
+        }
+        if (MagnetLinks.IsMagnet(url)) { MessageBox.Show(App.MainWin!, error, "Vexrin"); return; }
+
+        var uri = new Uri(url);
+        TorrentUi.ShowAdd(async ct =>
+        {
+            var bytes = await TorrentFileFetcher.FetchAsync(App.Http, new DownloadRequestContext(uri.AbsoluteUri), ct);
+            return await App.Torrents.PreviewAsync(TorrentSource.FromData(bytes), ct);
+        }, Path.GetFileNameWithoutExtension(uri.AbsolutePath));
     }
 
     private async Task AddUrlsAsync(string? text)
     {
         var urls = (text ?? "").Split(new[] { '\r', '\n', '\t', ' ' }, StringSplitOptions.RemoveEmptyEntries);
         if (urls.Length == 0) return;
+
+        // Torrents (magnet links, .torrent links) show their file list first.
+        var torrentLinks = urls.Where(IsTorrentLink).ToList();
+        if (torrentLinks.Count > 0)
+        {
+            foreach (var link in torrentLinks) OpenTorrentLink(link);
+            urls = urls.Where(u => !IsTorrentLink(u)).ToArray();
+            if (urls.Length == 0) { UrlBox.Clear(); return; }
+        }
 
         // YouTube links need a quality choice (asked once for the whole batch).
         string? mediaFormat = null;
@@ -623,6 +711,13 @@ public partial class MainWindow : Window
     {
         var item = Selected().FirstOrDefault(i => i.Status == DownloadStatus.Completed);
         if (item is null) { Info("Only completed downloads can be opened."); return; }
+        if (item.IsTorrent && Directory.Exists(item.FinalPath))
+        {
+            // A torrent with several files is a folder.
+            try { Process.Start(new ProcessStartInfo(item.FinalPath) { UseShellExecute = true }); }
+            catch (Exception ex) { Info(ex.Message); }
+            return;
+        }
         if (!File.Exists(item.FinalPath)) { Info("The file no longer exists:\n" + item.FinalPath); return; }
 
         if (RiskyExtensions.Contains(Path.GetExtension(item.FinalPath)))
@@ -647,7 +742,7 @@ public partial class MainWindow : Window
 
         try
         {
-            if (item is not null && item.Status == DownloadStatus.Completed && File.Exists(item.FinalPath))
+            if (item is not null && (File.Exists(item.FinalPath) || (item.IsTorrent && Directory.Exists(item.FinalPath))))
                 Process.Start("explorer.exe", $"/select,\"{item.FinalPath}\"");
             else
             {

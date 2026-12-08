@@ -54,8 +54,12 @@ internal static class Migrator
         ALTER TABLE downloads ADD COLUMN media_format TEXT;
         """;
 
+    private const string V5 = """
+        ALTER TABLE downloads ADD COLUMN torrent_json TEXT;
+        """;
+
     // Append new (version, sql) entries here; never edit shipped ones.
-    private static readonly (int Version, string Sql)[] Migrations = [(1, V1), (2, V2), (3, V3), (4, V4)];
+    private static readonly (int Version, string Sql)[] Migrations = [(1, V1), (2, V2), (3, V3), (4, V4), (5, V5)];
 
     public static async Task MigrateAsync(SqliteConnection conn, CancellationToken ct)
     {

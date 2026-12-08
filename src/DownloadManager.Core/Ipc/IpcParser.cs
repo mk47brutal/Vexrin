@@ -16,6 +16,20 @@ public sealed record AddDownloadRequest(
     string? UserAgent = null,
     string? Mime = null);
 
+/// <summary>
+/// add_torrent / open_torrent_file: a magnet link, a .torrent file to fetch from the web (with the browser's context),
+/// or a .torrent file on this computer (open_torrent_file only).
+/// </summary>
+public sealed record AddTorrentRequest(
+    Torrents.MagnetInfo? Magnet,
+    Uri? Url,
+    string? FilePath,
+    string Source,
+    string? FileName = null,
+    string? Referrer = null,
+    string? CookieHeader = null,
+    string? UserAgent = null);
+
 /// <summary>Strict validation of everything that arrives from outside the process.</summary>
 public static class IpcParser
 {
@@ -190,6 +204,92 @@ public static class IpcParser
         if (!TryGetAddDownload(payload, out var add, out error)) return false;
         result = new ProbeMediaRequest(add.Url, add.Referrer, add.CookieHeader, add.UserAgent);
         return true;
+    }
+
+    private static readonly HashSet<string> AddTorrentFields =
+        new(StringComparer.Ordinal) { "magnet", "url", "fileName", "referrer", "source", "cookieHeader", "userAgent" };
+
+    /// <summary>
+    /// add_torrent payload: exactly one of 'magnet' (a magnet link) or 'url' (http/https address of a .torrent file),
+    /// plus the optional browser context of add_download. No paths: the extension cannot point Vexrin at local files.
+    /// </summary>
+    public static bool TryGetAddTorrent(
+        JsonElement payload,
+        [NotNullWhen(true)] out AddTorrentRequest? result,
+        [NotNullWhen(false)] out IpcError? error)
+    {
+        result = null;
+        foreach (var prop in payload.EnumerateObject())
+        {
+            if (!AddTorrentFields.Contains(prop.Name))
+            {
+                error = new("field_not_allowed", $"Field '{prop.Name}' is not allowed.");
+                return false;
+            }
+        }
+
+        var hasMagnet = payload.TryGetProperty("magnet", out var magnetEl) && magnetEl.ValueKind != JsonValueKind.Null;
+        var hasUrl = payload.TryGetProperty("url", out _);
+        if (hasMagnet == hasUrl)
+        { error = new("bad_request", "Send either 'magnet' or 'url'."); return false; }
+
+        if (hasMagnet)
+        {
+            if (magnetEl.ValueKind != JsonValueKind.String)
+            { error = new("invalid_magnet", "'magnet' must be a string."); return false; }
+            if (!Torrents.MagnetLinks.TryParse(magnetEl.GetString(), out var magnet, out var magnetError))
+            { error = new("invalid_magnet", magnetError); return false; }
+            result = new AddTorrentRequest(magnet, null, null, ReadSource(payload));
+            error = null;
+            return true;
+        }
+
+        // A .torrent address: the same checks (and limits) as a browser download.
+        var addPayload = new Dictionary<string, JsonElement>();
+        foreach (var prop in payload.EnumerateObject()) addPayload[prop.Name] = prop.Value;
+        using var doc = JsonDocument.Parse(JsonSerializer.Serialize(addPayload));
+        if (!TryGetAddDownload(doc.RootElement, out var add, out error)) return false;
+        result = new AddTorrentRequest(null, add.Url, null, add.Source, add.FileName, add.Referrer, add.CookieHeader, add.UserAgent);
+        return true;
+    }
+
+    private static readonly HashSet<string> OpenTorrentFields = new(StringComparer.Ordinal) { "path", "source" };
+
+    /// <summary>open_torrent_file payload (local only): the full path of a .torrent file.</summary>
+    public static bool TryGetOpenTorrentFile(
+        JsonElement payload,
+        [NotNullWhen(true)] out AddTorrentRequest? result,
+        [NotNullWhen(false)] out IpcError? error)
+    {
+        result = null;
+        foreach (var prop in payload.EnumerateObject())
+        {
+            if (!OpenTorrentFields.Contains(prop.Name))
+            {
+                error = new("field_not_allowed", $"Field '{prop.Name}' is not allowed.");
+                return false;
+            }
+        }
+        if (!payload.TryGetProperty("path", out var pathEl) || pathEl.ValueKind != JsonValueKind.String)
+        { error = new("invalid_path", "'path' is required."); return false; }
+        var path = pathEl.GetString()!;
+        if (path.Length is 0 or > 1024 || path.Any(char.IsControl) || !Path.IsPathFullyQualified(path) ||
+            !path.EndsWith(".torrent", StringComparison.OrdinalIgnoreCase))
+        { error = new("invalid_path", "'path' must be the full path of a .torrent file."); return false; }
+
+        result = new AddTorrentRequest(null, null, Path.GetFullPath(path), ReadSource(payload));
+        error = null;
+        return true;
+    }
+
+    private static string ReadSource(JsonElement payload)
+    {
+        if (payload.TryGetProperty("source", out var srcEl) && srcEl.ValueKind == JsonValueKind.String)
+        {
+            var s = srcEl.GetString() ?? "";
+            if (s.Length is > 0 and <= 32 && s.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_')) return s;
+        }
+        return "unknown";
     }
 
     public static bool TryGetId(JsonElement payload, [NotNullWhen(true)] out Guid? id, [NotNullWhen(false)] out IpcError? error)

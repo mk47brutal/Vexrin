@@ -11,6 +11,7 @@ The extension may access:
 - The URL of the current page when it is needed as a download referrer.
 - Information about media resources loaded by the current page when the user enables media detection.
 - Browser download metadata needed to decide whether an eligible download should be handed to Vexrin.
+- Magnet links you click, and .torrent downloads, when the torrent option is on (they are handed to the Vexrin app, which shows the torrent's files).
 - Extension settings stored in the browser's local extension storage.
 
 The extension does not collect names, email addresses, passwords, payment information, browsing histories, or other personal profiles.
@@ -20,6 +21,8 @@ The extension does not collect names, email addresses, passwords, payment inform
 Data is used only to provide Vexrin's download-management features. Download requests and related metadata are sent through the browser's native-messaging connection to the Vexrin desktop application on the same Windows PC.
 
 The extension does not operate a Vexrin cloud service, analytics service, advertising network, or remote telemetry system.
+
+BitTorrent works differently from a normal download: while a torrent downloads or seeds, the Vexrin app connects to other people sharing the same torrent and to the torrent's trackers, and they can see your IP address and which torrent you share. This is how BitTorrent works for every client; Vexrin does not send this information anywhere else.
 
 ## Data sharing and sale
 

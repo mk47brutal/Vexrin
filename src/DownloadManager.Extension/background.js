@@ -5,6 +5,7 @@ import { uniqueHttpUrls, isStreamingManifest, isHttpUrl } from './lib/eligibilit
 import { sendCommand, describeError } from './lib/native.js';
 import { buildBrowserContext } from './lib/context.js';
 import { createInterceptor } from './lib/interceptor.js';
+import { isMagnetLink } from './lib/torrents.js';
 import { classifyResponse, pickBest } from './lib/media-sniffer.js';
 import { record, clear, getCaptures } from './lib/captures.js';
 import { collectMediaOnPage, collectSelectedLinks, collectDownloadLinksOnPage } from './lib/page-scan.js';
@@ -182,10 +183,34 @@ chrome.tabs.onRemoved.addListener((tabId) => { clear(tabId); });
 // Messages from the page button (content script)
 // ---------------------------------------------------------------------------
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (sender.id !== chrome.runtime.id || msg?.type !== 'fetchly-download') return false;
+  if (sender.id !== chrome.runtime.id) return false;
+  if (msg?.type === 'vexrin-magnet') {
+    handleMagnet(msg.magnet).then(sendResponse, () => sendResponse({ handled: false }));
+    return true;
+  }
+  if (msg?.type !== 'fetchly-download') return false;
   handlePageButton(msg, sender).then(sendResponse, () => sendResponse({ ok: false, message: 'Something went wrong.' }));
   return true;
 });
+
+/**
+ * A magnet link was clicked (or chosen from the menu). Vexrin shows its file list. Returns { handled: false } when
+ * the browser should open the link itself (integration off, torrents off, or Vexrin unreachable with fallback on).
+ */
+async function handleMagnet(magnet) {
+  const settings = await loadSettings();
+  if (!settings.enabled || !settings.torrents || !isMagnetLink(magnet)) return { handled: false };
+  const result = await sendCommand('add_torrent', { magnet, source: 'magnet-link' });
+  if (result.ok) {
+    if (settings.notifyOnSend) {
+      notify(result.data?.duplicate ? 'Torrent already in Vexrin' : 'Torrent opened in Vexrin', result.data?.fileName || 'Choose the files in Vexrin');
+    }
+    return { handled: true };
+  }
+  if (settings.fallbackToBrowser) return { handled: false };
+  notify('Torrent not opened', describeError(result.error));
+  return { handled: true };
+}
 
 /** add_download with the browser's cookies / user agent / referrer, so logged-in and hotlink-protected files work. */
 async function addDownload(url, source, referrer, extra = {}) {
@@ -309,6 +334,13 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 
   switch (info.menuItemId) {
     case MENU.link:
+      if (isMagnetLink(info.linkUrl)) {
+        const settings = await loadSettings();
+        if (!settings.enabled) { notify('Vexrin integration is off', 'Turn it on in the Vexrin popup or settings.'); break; }
+        const result = await sendCommand('add_torrent', { magnet: info.linkUrl, source: 'context-menu' });
+        if (!result.ok) notify('Torrent not opened', describeError(result.error));
+        break;
+      }
       await sendUrls([info.linkUrl], 'context-menu', info.pageUrl);
       break;
 
