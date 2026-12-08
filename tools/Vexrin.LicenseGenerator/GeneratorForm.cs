@@ -156,7 +156,7 @@ internal sealed class GeneratorForm : Form
                 (issued.MachineId is null ? "any computer." : $"only computer {issued.MachineId}.") +
                 " Logged in issued-licenses.csv.", ok: true);
         }
-        catch (ArgumentException ex)
+        catch (Exception ex) when (ex is ArgumentException or System.Security.Cryptography.CryptographicException)
         {
             SetStatus(ex.Message, ok: false);
         }
