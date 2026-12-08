@@ -24,7 +24,7 @@ internal static class TorrentUi
     public static TextBlock Muted(string text, double size = 12.5)
     {
         var t = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = size };
-        t.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+        t.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
         return t;
     }
 

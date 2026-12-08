@@ -326,8 +326,14 @@ public class AppSettingsDesignTests
         Assert.Equal("Terracotta", new AppSettings().Normalized().Accent);
         Assert.Equal("Forest", new AppSettings { Accent = "Forest" }.Normalized().Accent);
         Assert.Equal("Terracotta", new AppSettings { Accent = "Neon" }.Normalized().Accent);
-        Assert.Equal("Dark", new AppSettings { Theme = "Modern" }.Normalized().Theme);
-        Assert.Equal("System", new AppSettings { Theme = "Plaid" }.Normalized().Theme);
+        // Older versions stored Light/Dark/System/Modern; they map to the new themes.
+        Assert.Equal("VexrinDark", new AppSettings().Normalized().Theme);
+        Assert.Equal("VexrinDark", new AppSettings { Theme = "Modern" }.Normalized().Theme);
+        Assert.Equal("VexrinDark", new AppSettings { Theme = "Dark" }.Normalized().Theme);
+        Assert.Equal("VexrinDark", new AppSettings { Theme = "System" }.Normalized().Theme);
+        Assert.Equal("VexrinLight", new AppSettings { Theme = "Light" }.Normalized().Theme);
+        Assert.Equal("VexrinDark", new AppSettings { Theme = "Plaid" }.Normalized().Theme);
+        foreach (var theme in AppSettings.Themes) Assert.Equal(theme, new AppSettings { Theme = theme }.Normalized().Theme);
         Assert.True(new AppSettings().Normalized().EmbedVideoExtras);
     }
 }

@@ -26,7 +26,7 @@
         </StackPanel>
 
         <Border Grid.Row="1" Margin="0,22,0,20" Background="{DynamicResource CardBrush}"
-                BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                 CornerRadius="{DynamicResource CardRadius}" Padding="22">
             <Grid>
                 <Grid.RowDefinitions>
@@ -36,7 +36,7 @@
 
                 <StackPanel Orientation="Horizontal">
                     <Border Width="32" Height="32" CornerRadius="16" Background="{DynamicResource AccentBrush}">
-                        <TextBlock x:Name="StepNumber" Text="1" Foreground="White" FontWeight="Bold"
+                        <TextBlock x:Name="StepNumber" Text="1" Foreground="{DynamicResource AccentTextBrush}" FontWeight="Bold"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <StackPanel Margin="12,0,0,0">
@@ -47,7 +47,7 @@
                 </StackPanel>
 
                 <Grid Grid.Row="1" Margin="0,24,0,0">
-                    <Border Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource StrongLineBrush}"
+                    <Border Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource BorderStrongBrush}"
                             BorderThickness="1" CornerRadius="10" Padding="18">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -60,7 +60,7 @@
                                     <TextBlock Text="Developer mode" FontSize="12"/>
                                 </Border>
                                 <Border x:Name="Toggle" Width="42" Height="22" Margin="8,0,0,0"
-                                        CornerRadius="11" Background="{DynamicResource FaintBrush}" VerticalAlignment="Center">
+                                        CornerRadius="11" Background="{DynamicResource MutedBrush}" VerticalAlignment="Center">
                                     <Ellipse x:Name="ToggleKnob" Width="16" Height="16" Fill="White"
                                              HorizontalAlignment="Left" Margin="3,0,0,0"/>
                                 </Border>

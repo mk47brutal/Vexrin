@@ -1,0 +1,62 @@
+<!-- Generated theme tokens. Every theme defines the same keys; the UI only uses these semantic names. -->
+<!-- Vexrin Dark (default): charcoal, slightly lighter sidebar, restrained purple. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <SolidColorBrush x:Key="BackgroundBrush" Color="#17161C" />
+    <SolidColorBrush x:Key="SidebarBrush" Color="#1D1B23" />
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#211F28" />
+    <SolidColorBrush x:Key="SurfaceAltBrush" Color="#1B1A21" />
+    <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#28252F" />
+    <SolidColorBrush x:Key="SurfacePressedBrush" Color="#302C39" />
+    <SolidColorBrush x:Key="BorderBrush" Color="#2C2933" />
+    <SolidColorBrush x:Key="BorderStrongBrush" Color="#403B4B" />
+    <SolidColorBrush x:Key="TextBrush" Color="#ECEAF1" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#A8A3B4" />
+    <SolidColorBrush x:Key="MutedBrush" Color="#7C778A" />
+    <SolidColorBrush x:Key="DisabledBrush" Color="#56525F" />
+    <SolidColorBrush x:Key="AccentBrush" Color="#7558E0" />
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#8269E8" />
+    <SolidColorBrush x:Key="AccentPressedBrush" Color="#6649CF" />
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#2B2540" />
+    <SolidColorBrush x:Key="AccentTextBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="OkBrush" Color="#5DB985" />
+    <SolidColorBrush x:Key="WarnBrush" Color="#D6A247" />
+    <SolidColorBrush x:Key="BadBrush" Color="#E8705F" />
+    <SolidColorBrush x:Key="InfoBrush" Color="#6EA6E0" />
+    <SolidColorBrush x:Key="SelectionBrush" Color="#2B2540" />
+    <SolidColorBrush x:Key="SelectionTextBrush" Color="#F2EFF9" />
+    <SolidColorBrush x:Key="InputBrush" Color="#131217" />
+    <SolidColorBrush x:Key="InputBorderBrush" Color="#2F2C37" />
+    <SolidColorBrush x:Key="InputFocusBrush" Color="#8269E8" />
+    <SolidColorBrush x:Key="ProgressTrackBrush" Color="#2E2B36" />
+    <SolidColorBrush x:Key="ProgressFillBrush" Color="#7F62E8" />
+    <SolidColorBrush x:Key="ProgressBorderBrush" Color="#00000000" />
+    <SolidColorBrush x:Key="ToolbarBrush" Color="#17161C" />
+    <SolidColorBrush x:Key="ToolbarBorderBrush" Color="#2C2933" />
+    <SolidColorBrush x:Key="CardBrush" Color="#1C1A22" />
+    <SolidColorBrush x:Key="CardBorderBrush" Color="#2A2731" />
+    <SolidColorBrush x:Key="IconBrush" Color="#B6B1C2" />
+    <SolidColorBrush x:Key="IconMutedBrush" Color="#6F6A7C" />
+    <SolidColorBrush x:Key="PopupBrush" Color="#24222B" />
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#3E3948" />
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#565064" />
+    <SolidColorBrush x:Key="NavSelectedBrush" Color="#2B2540" />
+    <SolidColorBrush x:Key="NavSelectedTextBrush" Color="#F2EFF9" />
+    <SolidColorBrush x:Key="GridLineBrush" Color="#26242D" />
+    <SolidColorBrush x:Key="RowAltBrush" Color="#00000000" />
+    <SolidColorBrush x:Key="HeaderBrush" Color="#00000000" />
+    <SolidColorBrush x:Key="HeaderTextBrush" Color="#7C778A" />
+    <SolidColorBrush x:Key="HeaderBorderBrush" Color="#2C2933" />
+    <CornerRadius x:Key="ControlRadius">6</CornerRadius>
+    <CornerRadius x:Key="CardRadius">8</CornerRadius>
+    <CornerRadius x:Key="SmallRadius">4</CornerRadius>
+    <CornerRadius x:Key="PopupRadius">8</CornerRadius>
+    <CornerRadius x:Key="ProgressRadius">2</CornerRadius>
+    <sys:Double x:Key="ProgressHeight">4</sys:Double>
+    <Thickness x:Key="ProgressBorderThickness">0</Thickness>
+    <DataGridGridLinesVisibility x:Key="ListGridLines">Horizontal</DataGridGridLinesVisibility>
+    <Visibility x:Key="NavIndicatorVisibility">Visible</Visibility>
+    <FontFamily x:Key="DataFont">pack://application:,,,/Assets/Fonts/#Inter, Segoe UI Variable Text, Segoe UI</FontFamily>
+    <FontFamily x:Key="HeaderFont">pack://application:,,,/Assets/Fonts/#Inter, Segoe UI Variable Text, Segoe UI</FontFamily>
+</ResourceDictionary>

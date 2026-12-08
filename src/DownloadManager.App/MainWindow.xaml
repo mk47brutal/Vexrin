@@ -12,7 +12,9 @@
         <Style x:Key="CellText" TargetType="TextBlock">
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <!-- Sizes, speeds and status: the theme's data font (monospace in Terminal, the normal font elsewhere). -->
+            <Setter Property="FontFamily" Value="{DynamicResource DataFont}" />
             <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
         </Style>
         <Style x:Key="StatusCell" TargetType="TextBlock" BasedOn="{StaticResource CellText}">
@@ -43,7 +45,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- ======================= Sidebar ======================= -->
-        <Border Grid.Column="0" Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource LineBrush}"
+        <Border Grid.Column="0" Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="0,0,1,0" ClipToBounds="True">
             <DockPanel Margin="12,18,12,12" LastChildFill="False">
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,0,22">
@@ -183,7 +185,7 @@
                             <TextBlock Grid.Column="1" Text="Options" VerticalAlignment="Center" />
                         </Grid>
                     </Button>
-                    <TextBlock x:Name="VersionText" Style="{StaticResource CaptionText}" Foreground="{DynamicResource FaintBrush}" Margin="10,12,0,0" />
+                    <TextBlock x:Name="VersionText" Style="{StaticResource CaptionText}" Foreground="{DynamicResource MutedBrush}" Margin="10,12,0,0" />
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -212,8 +214,8 @@
                     <Grid Width="250" Margin="0,0,8,0">
                         <TextBox x:Name="SearchBox" ToolTip="Search by file name or URL" TextChanged="Search_Changed" Padding="34,0,10,0" />
                         <TextBlock Style="{StaticResource Glyph}" Text="&#xE721;" FontSize="13" HorizontalAlignment="Left"
-                                   Margin="12,0,0,0" Foreground="{DynamicResource FaintBrush}" IsHitTestVisible="False" />
-                        <TextBlock Text="Search" IsHitTestVisible="False" Foreground="{DynamicResource FaintBrush}"
+                                   Margin="12,0,0,0" Foreground="{DynamicResource MutedBrush}" IsHitTestVisible="False" />
+                        <TextBlock Text="Search" IsHitTestVisible="False" Foreground="{DynamicResource MutedBrush}"
                                    VerticalAlignment="Center" Margin="35,0,0,0">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
@@ -252,9 +254,9 @@
                     <TextBox x:Name="UrlBox" MinHeight="42" Padding="40,0,12,0" FontSize="13.5"
                              ToolTip="Paste a link and press Enter. YouTube links ask for a quality first, magnet links show their files. You can also drop a link or a .torrent file onto the window." />
                     <TextBlock Style="{StaticResource Glyph}" Text="&#xE71B;" FontSize="14" HorizontalAlignment="Left"
-                               Margin="14,0,0,0" Foreground="{DynamicResource FaintBrush}" IsHitTestVisible="False" />
+                               Margin="14,0,0,0" Foreground="{DynamicResource MutedBrush}" IsHitTestVisible="False" />
                     <TextBlock Text="Paste a download, YouTube or magnet link" IsHitTestVisible="False" FontSize="13.5"
-                               Foreground="{DynamicResource FaintBrush}" VerticalAlignment="Center" Margin="41,0,0,0">
+                               Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="41,0,0,0">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Visibility" Value="Collapsed" />
@@ -327,7 +329,7 @@
             </Grid>
 
             <!-- Table -->
-            <Border Grid.Row="3" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource LineBrush}"
+            <Border Grid.Row="3" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardBorderBrush}"
                     BorderThickness="1" CornerRadius="{DynamicResource CardRadius}" Padding="0,0,0,4">
                 <Grid>
                     <DataGrid x:Name="DownloadsGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
@@ -365,12 +367,12 @@
                                                 <ColumnDefinition Width="30" /><ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Style="{StaticResource Glyph}" Text="{Binding Glyph}" FontSize="17"
-                                                       HorizontalAlignment="Left" Foreground="{DynamicResource FaintBrush}" />
+                                                       HorizontalAlignment="Left" Foreground="{DynamicResource IconMutedBrush}" />
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding FileName}" TextTrimming="CharacterEllipsis" FontWeight="Medium"
                                                            ToolTip="{Binding FileName}" />
                                                 <TextBlock Text="{Binding Host}" Style="{StaticResource CaptionText}" TextTrimming="CharacterEllipsis"
-                                                           Foreground="{DynamicResource FaintBrush}" Margin="0,1,0,0" />
+                                                           Foreground="{DynamicResource MutedBrush}" Margin="0,1,0,0" />
                                             </StackPanel>
                                         </Grid>
                                     </DataTemplate>
@@ -387,7 +389,7 @@
                                         <StackPanel VerticalAlignment="Center">
                                             <ProgressBar Minimum="0" Maximum="100" Value="{Binding Percent, Mode=OneWay}"
                                                          IsIndeterminate="{Binding IsIndeterminate, Mode=OneWay}" />
-                                            <TextBlock Text="{Binding PercentText}" Style="{StaticResource CaptionText}" Margin="0,5,0,0" />
+                                            <TextBlock Text="{Binding PercentText}" Style="{StaticResource CaptionText}" FontFamily="{DynamicResource DataFont}" Margin="0,5,0,0" />
                                         </StackPanel>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
@@ -399,7 +401,7 @@
 
                     <!-- Empty state -->
                     <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False">
-                        <TextBlock Style="{StaticResource Glyph}" Text="&#xE896;" FontSize="30" Foreground="{DynamicResource StrongLineBrush}" Margin="0,0,0,10" />
+                        <TextBlock Style="{StaticResource Glyph}" Text="&#xE896;" FontSize="30" Foreground="{DynamicResource IconMutedBrush}" Margin="0,0,0,10" />
                         <TextBlock x:Name="EmptyTitle" Text="Nothing here yet" Style="{StaticResource HeadingText}" HorizontalAlignment="Center" />
                         <TextBlock x:Name="EmptyHint" Style="{StaticResource CaptionText}" HorizontalAlignment="Center" Margin="0,4,0,0"
                                    Text="Paste a link above, or drop one onto this window." />

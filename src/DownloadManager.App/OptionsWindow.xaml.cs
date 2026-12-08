@@ -7,9 +7,18 @@ namespace DownloadManager.UI;
 
 public partial class OptionsWindow : Window
 {
+    /// <summary>The theme showing when the window opened; Cancel (or closing without saving) goes back to it.</summary>
+    private readonly string _themeAtOpen = ThemeManager.Current;
+
     public OptionsWindow()
     {
         InitializeComponent();
+        ThemeBox.ItemsSource = ThemeManager.Available;
+        ThemeBox.SelectedItem = ThemeManager.Available.FirstOrDefault(t => t.Name == ThemeManager.Current) ?? ThemeManager.Available[0];
+        Closed += (_, _) =>
+        {
+            if (DialogResult != true && ThemeManager.Current != _themeAtOpen) ThemeManager.Apply(_themeAtOpen);
+        };
         ShowToolsStatus();
         AboutText.Text = "Vexrin " + (typeof(OptionsWindow).Assembly.GetName().Version?.ToString(3) ?? "");
         var s = App.Settings.Current;
@@ -17,8 +26,6 @@ public partial class OptionsWindow : Window
         SpeedBox.Text = s.SpeedLimitKBps.ToString(CultureInfo.InvariantCulture);
         RetriesBox.Text = s.MaxRetries.ToString(CultureInfo.InvariantCulture);
         DelayBox.Text = s.RetryBaseDelaySeconds.ToString("0.##", CultureInfo.InvariantCulture);
-        ThemeBox.SelectedIndex = s.Theme switch { "Light" => 1, _ => 2 };
-        AccentBox.SelectedIndex = Math.Max(0, Array.IndexOf(Theme.Accents, s.Accent == "Terracotta" ? "Purple" : s.Accent));
         EmbedBox.IsChecked = s.EmbedVideoExtras;
         AutoCategorizeBox.IsChecked = s.AutoCategorize;
         NotifyBox.IsChecked = s.NotifyOnComplete;
@@ -26,6 +33,12 @@ public partial class OptionsWindow : Window
         StartupBox.IsChecked = s.StartWithWindows;
         UpdatesBox.IsChecked = s.CheckForUpdates;
         ConcurrentBox.Text = App.Manager.GetQueue(QueueInfo.MainName).MaxConcurrent.ToString(CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Live preview: the whole app switches as soon as a theme is picked.</summary>
+    private void ThemeBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (ThemeBox.SelectedItem is ThemeInfo theme && theme.Name != ThemeManager.Current) ThemeManager.Apply(theme.Name);
     }
 
     private async void Save_Click(object sender, RoutedEventArgs e)
@@ -43,24 +56,22 @@ public partial class OptionsWindow : Window
 
         try
         {
-            await App.Settings.SaveAsync(new AppSettings
-            {
-                MaxConnections = connections,
-                SpeedLimitKBps = speed,
-                MaxRetries = retries,
-                RetryBaseDelaySeconds = delay,
-                Theme = ThemeBox.SelectedIndex switch { 1 => "Light", 2 => "Dark", _ => "Dark" },
-                Accent = Theme.Accents[Math.Clamp(AccentBox.SelectedIndex, 0, Theme.Accents.Length - 1)],
-                EmbedVideoExtras = EmbedBox.IsChecked == true,
-                DownloadFolder = App.Settings.Current.DownloadFolder,
-                AutoCategorize = AutoCategorizeBox.IsChecked == true,
-                NotifyOnComplete = NotifyBox.IsChecked == true,
-                MinimizeToTray = TrayBox.IsChecked == true,
-                StartWithWindows = StartupBox.IsChecked == true,
-                CheckForUpdates = UpdatesBox.IsChecked == true,
-                SkippedUpdateVersion = App.Settings.Current.SkippedUpdateVersion,
-            });
-            Theme.Apply(App.Settings.Current.Theme, App.Settings.Current.Accent);
+            // Start from the saved settings so values this window does not show (torrent settings, the download
+            // folder, a skipped update) are kept.
+            var settings = App.Settings.Current.Normalized();
+            settings.MaxConnections = connections;
+            settings.SpeedLimitKBps = speed;
+            settings.MaxRetries = retries;
+            settings.RetryBaseDelaySeconds = delay;
+            settings.Theme = (ThemeBox.SelectedItem as ThemeInfo)?.Name ?? ThemeManager.Current;
+            settings.EmbedVideoExtras = EmbedBox.IsChecked == true;
+            settings.AutoCategorize = AutoCategorizeBox.IsChecked == true;
+            settings.NotifyOnComplete = NotifyBox.IsChecked == true;
+            settings.MinimizeToTray = TrayBox.IsChecked == true;
+            settings.StartWithWindows = StartupBox.IsChecked == true;
+            settings.CheckForUpdates = UpdatesBox.IsChecked == true;
+            await App.Settings.SaveAsync(settings);
+            ThemeManager.Apply(App.Settings.Current.Theme);
             StartupRegistration.Set(App.Settings.Current.StartWithWindows);
 
             var main = App.Manager.GetQueue(QueueInfo.MainName);

@@ -111,10 +111,8 @@ public partial class App : Application
             Updates = new UpdateService(http, DataDir);
             Updates.Start();
 
-            // Keep the persisted settings model backward-compatible, while making the new default visual style dark purple.
-            var startupTheme = Settings.Current.Theme == "Light" ? "Light" : "Dark";
-            var startupAccent = Settings.Current.Accent == "Terracotta" ? "Purple" : Settings.Current.Accent;
-            Theme.Apply(startupTheme, startupAccent);
+            // The saved theme (Vexrin Dark when none was saved; older Light/Dark values are mapped by AppSettings).
+            ThemeManager.Apply(Settings.Current.Theme);
             StartupRegistration.Set(Settings.Current.StartWithWindows);
             SessionEnding += (_, _) => IsExiting = true;
 
