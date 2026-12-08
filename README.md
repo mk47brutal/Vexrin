@@ -1,48 +1,42 @@
 <p align="center"><img src="assets/logo.png" width="96" alt="Vexrin logo" /></p>
 
-# Vexrin — Free Download Manager for Windows
+<h1 align="center">Vexrin — download manager for Windows</h1>
+
+<p align="center">
+Multi-connection downloads, pause and resume, torrents and magnet links, video downloads, and Chrome, Edge and Brave integration.
+</p>
+
+<p align="center">
+<a href="https://github.com/mk47brutal/Vexrin/releases/latest"><img src="https://img.shields.io/github/v/release/mk47brutal/Vexrin?label=download&amp;color=6644D6" alt="Latest release" /></a>
+<a href="https://github.com/mk47brutal/Vexrin/releases"><img src="https://img.shields.io/github/downloads/mk47brutal/Vexrin/total?color=2E8653" alt="Downloads" /></a>
+<a href="https://github.com/mk47brutal/Vexrin/actions/workflows/build.yml"><img src="https://github.com/mk47brutal/Vexrin/actions/workflows/build.yml/badge.svg" alt="Build" /></a>
+</p>
+
+<p align="center">
+<a href="https://github.com/mk47brutal/Vexrin/releases/latest"><b>Download for Windows</b></a> ·
+<a href="https://mk47brutal.github.io/Vexrin/">Website</a> ·
+<a href="CHANGELOG.md">What's new</a>
+</p>
 
 > **Vexrin** was previously called **Fetchly**. Old Fetchly license keys keep working, and some internal names (the solution file, the native messaging host ID `com.fetchly.nativehost`) still use the old name.
 
-[![Build](https://github.com/mk47brutal/Vexrin/actions/workflows/build.yml/badge.svg)](https://github.com/mk47brutal/Vexrin/actions/workflows/build.yml) [![Pages](https://github.com/mk47brutal/Vexrin/actions/workflows/pages.yml/badge.svg)](https://github.com/mk47brutal/Vexrin/actions/workflows/pages.yml)
+Vexrin is for people who download big files and want more control than the browser's download bar: it splits files over several connections when the server allows it, continues after a dropped connection or a restart, takes over downloads from your browser, and also handles torrents and video.
 
-**Vexrin is a free Windows download manager and download accelerator with multi-connection downloads, pause/resume, queues, scheduling, automatic retries, and browser integration for Edge, Chrome and Brave.**
+**Free for 40 days** with every feature, then a license key. No account, no tracking: your downloads, settings and history stay on your PC.
 
-Built for people who want more control than a browser's built-in downloader: Vexrin keeps downloads organized, can use multiple connections when the server supports them, and keeps your download history and settings on your PC.
+## Features
 
-**Private by design:** no account and no telemetry service. A fresh installation includes a **14-day offline trial**; a license is required after the trial.
+- **Several connections per file**: large files download in parts at the same time when the server allows it. Speed depends on the server and your connection; no fixed speed-up is promised.
+- **Pause and resume**: stop and continue later, even after a restart. Stalled connections are retried from where they stopped.
+- **Torrents**: magnet links and .torrent files, with the file list shown first so you pick what to download. Peers, trackers, seeding ratio and time limits, DHT, encryption and speed limits.
+- **Browser integration**: the extension for Chrome, Edge and Brave hands file downloads, magnet links and .torrent files to Vexrin. If Vexrin is not running, the browser keeps the download.
+- **Video**: YouTube and most video sites (including HLS/DASH players) in the quality you choose, or audio only. DRM-protected video cannot be saved.
+- **Queues and schedules**: line downloads up and choose when they run.
+- **Expired links**: give an unfinished download a new address and keep what was already downloaded.
+- **Five themes**: Vexrin Dark, Vexrin Light, Midnight, Classic and Terminal, switched instantly in Options.
+- **Updates you approve**: checks GitHub releases, asks first, verifies the installer's size and SHA-256.
 
-## Why Vexrin
-
-- ⚡ **Faster downloads** — segmented, multi-connection transfers can use several connections to the same file when the server allows it.
-- 🔁 **Pause and resume** — continue interrupted downloads instead of starting large files over.
-- 🌐 **Browser integration** — send browser downloads and supported direct links from Edge, Chrome or Brave to Vexrin.
-- 📋 **Clipboard and drag & drop** — paste or drop one or many links directly into Vexrin.
-- 📦 **Queues and scheduler** — organize downloads and schedule when they start.
-- 🎯 **Automatic retries** — recover from transient network failures without babysitting downloads.
-- 🎬 **Video and audio downloads** — choose quality for supported YouTube links and playlists through Vexrin's built-in tools.
-- 🖥️ **Clean Windows interface** — search, filter, progress, speed, remaining time and status in one place.
-- 🔒 **Local-first** — download history, settings, logs and browser communication stay local to your Windows PC.
-
-> **How much faster is it?** Multi-connection downloading can be faster than a single browser connection on servers that throttle individual connections, but the actual speed depends on the server, network and file. Vexrin does not promise a fixed speed multiplier.
-
-
-## Why Vexrin is worth trying
-
-Vexrin is built for the same problem space as other modern open-source download managers: make large downloads easier to control than a browser's built-in downloader. The project differentiates itself with a Windows-native desktop workflow, a local-first browser bridge, persistent queues and scheduling, automatic retries, and a deliberately transparent development roadmap.
-
-### Search terms this project covers
-
-- free download manager for Windows
-- Windows download manager
-- download accelerator
-- multi-connection downloader
-- pause and resume download manager
-- Chrome and Edge download manager
-- free IDM alternative
-- open-source download manager
-
-Vexrin does not promise a fixed "X times faster" result. Multi-connection speed depends on the server, network and file being downloaded.
+<p align="center"><img src="docs/themes-preview.png" width="720" alt="Illustration of Vexrin's five themes: Vexrin Dark, Vexrin Light, Midnight, Classic and Terminal" /><br /><sub>The five themes (illustration made from the theme colors).</sub></p>
 
 ## Install
 1. Run `Vexrin-Setup-<version>.exe`. The installer registers the Edge browser integration and native messaging host. It may request administrator permission so Edge can install the extension automatically.
