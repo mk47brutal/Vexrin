@@ -61,10 +61,11 @@ Vexrin does not promise a fixed "X times faster" result. Multi-connection speed 
 - **YouTube:** paste a YouTube link and choose a quality (video up to the best available, or MP3/M4A audio). One video per link, or a whole playlist (up to 200 videos) when you paste a playlist link or tick the playlist box. The first time, Vexrin downloads yt-dlp, ffmpeg and deno (roughly 200 MB, about 500 MB on disk) into `%LocalAppData%\Vexrin\tools` after checking their published checksums, and it refreshes yt-dlp every few days because YouTube changes often. Use **Options > Update YouTube tools** if downloads start failing. Only download videos you have the right to save; this is your responsibility under YouTube's terms and local law. Age-restricted, private and members-only videos cannot be downloaded.
 - **Updates:** Vexrin looks for new versions on its GitHub releases page and asks before installing (Options > Check for new versions automatically).
 - **Expired links:** right-click a failed download > **Refresh download address...** to continue it with a new link.
+- **Torrents:** paste a magnet link, click **Torrent** to open a .torrent file, or drop one onto the window. Vexrin shows the files first so you can pick what to download. Right-click a torrent > **Torrent details** for files, peers and trackers. Finished torrents keep sharing (seeding) until a share ratio of 1.0 by default; change that, the port and speed limits under **Torrents** in the sidebar. Other peers can see your IP address while a torrent runs, and you are responsible for only downloading and sharing what you have the right to.
 - Vexrin does not scan files for malware. Scan programs and scripts before running them.
 
 ## Your data
-Settings, the download list, logs and the YouTube tools live in `%LocalAppData%\Vexrin`. Uninstalling keeps this folder; delete it for a clean slate.
+Settings, the download list, logs, the YouTube tools and torrent data (fast-resume and DHT cache, copies of .torrent files) live in `%LocalAppData%\Vexrin`. Uninstalling keeps this folder; delete it for a clean slate.
 
 ## Edge Add-ons submission
 The Edge extension package is built with `scripts\\package-edge-extension.ps1` and attached to releases as `Vexrin-<version>-edge-extension.zip`. Store submission notes and the prepared privacy policy are in `docs/EDGE-STORE.md` and `docs/PRIVACY.md`.
