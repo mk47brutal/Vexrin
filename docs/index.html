@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vexrin: download manager for Windows</title>
-<meta name="description" content="Vexrin is a download manager for Windows. It downloads each file over several connections, resumes after a dropped connection, takes over downloads from Chrome, Edge and Brave, and saves video. Free 40-day trial.">
+<meta name="description" content="Vexrin is a download manager for Windows. It downloads each file over several connections, resumes after a dropped connection, takes over downloads from Chrome, Edge and Brave, and saves video in the quality you pick. Free 40-day trial.">
 <link rel="canonical" href="https://mk47brutal.github.io/Vexrin/">
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="stylesheet" href="site.css">
@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://mk47brutal.github.io/Vexrin/">
 <meta property="og:image" content="https://mk47brutal.github.io/Vexrin/logo.png">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Vexrin","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows","description":"Download manager for Windows with multi-connection downloads, pause and resume, browser integration for Chrome, Edge and Brave, and video downloads.","url":"https://mk47brutal.github.io/Vexrin/","downloadUrl":"https://github.com/mk47brutal/Vexrin/releases/latest","softwareVersion":"1.5.1"}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Vexrin","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows 10, Windows 11","description":"Download manager for Windows with multi-connection downloads, pause and resume, browser integration for Chrome, Edge and Brave, and video downloads.","url":"https://mk47brutal.github.io/Vexrin/","downloadUrl":"https://github.com/mk47brutal/Vexrin/releases/latest","softwareVersion":"1.5.1"}
 </script>
 </head>
 <body>
@@ -23,68 +23,148 @@
     <a class="brand" href="./"><img src="logo.png" width="28" height="28" alt="">Vexrin</a>
     <nav aria-label="Main">
       <a href="#features">Features</a>
-      <a href="#setup">Setup</a>
+      <a class="hide-s" href="#video">Video</a>
+      <a class="hide-s" href="#faq">Questions</a>
       <a href="https://github.com/mk47brutal/Vexrin">GitHub</a>
     </nav>
   </header>
 
   <main>
-    <h1>Download big files without starting over.</h1>
-    <p class="lead">Vexrin is a download manager for Windows. It fetches each file over several connections at once, picks up where it stopped when the connection drops, and takes over downloads from your browser.</p>
-
-    <div class="get">
-      <a class="button" href="https://github.com/mk47brutal/Vexrin/releases/latest" data-release-download>Download for Windows</a>
-      <p class="release"><span data-release-version hidden></span> Free for 40 days. <a href="https://github.com/mk47brutal/Vexrin/releases/latest">Portable zip and Edge extension</a></p>
+    <div class="text">
+      <h1>Download big files without starting over.</h1>
+      <p class="lead">Vexrin is a download manager for Windows. It fetches each file over several connections at once, picks up where it stopped when the connection drops, and takes over downloads from your browser.</p>
+      <div class="get">
+        <a class="button" href="https://github.com/mk47brutal/Vexrin/releases/latest" data-release-download>Download for Windows</a>
+        <p class="release"><span data-release-version hidden></span> Free for 40 days. <a href="https://github.com/mk47brutal/Vexrin/releases/latest">Portable zip and Edge extension</a></p>
+      </div>
     </div>
 
-    <figure class="file" aria-label="Example: one file downloading over eight connections">
-      <div class="file-head"><span class="file-name">studio-recording-final.mov</span><span class="muted">3.4 GB</span></div>
-      <div class="parts" aria-hidden="true">
-        <span class="part"><i style="--t:1.9s"></i></span>
-        <span class="part"><i style="--t:2.4s"></i></span>
-        <span class="part"><i style="--t:1.6s"></i></span>
-        <span class="part"><i style="--t:2.8s"></i></span>
-        <span class="part"><i style="--t:2.1s"></i></span>
-        <span class="part"><i style="--t:1.4s"></i></span>
-        <span class="part"><i style="--t:2.6s"></i></span>
-        <span class="part"><i style="--t:2.2s"></i></span>
+    <figure class="shot">
+      <div class="app" role="img" aria-label="The Vexrin window: a list of downloads, one of them downloading over eight connections">
+        <div class="app-bar"><span>Vexrin</span><span class="win"><span></span><span></span><span></span></span></div>
+        <div class="app-side">
+          <div class="logo"><img src="logo.png" alt="">Vexrin</div>
+          <span class="on">All downloads <b>5</b></span>
+          <span>Downloading <b>2</b></span>
+          <span>Queued <b>1</b></span>
+          <span>Paused <b>1</b></span>
+          <span>Completed <b>1</b></span>
+          <span>Failed <b>0</b></span>
+          <hr>
+          <span>Vexrin Pulse</span>
+          <span>Queues and scheduler</span>
+          <span>License</span>
+          <span>Browser extension</span>
+          <span>Options</span>
+        </div>
+        <div class="app-main">
+          <div class="app-title">All downloads</div>
+          <div class="app-paste"><div>Paste a download or YouTube link</div><em>Add</em></div>
+          <table>
+            <thead><tr><th>Name</th><th>Status</th><th class="hide-s">Size</th><th>Progress</th><th class="hide-s">Speed</th><th class="hide-s">Left</th></tr></thead>
+            <tbody>
+              <tr class="sel"><td>ubuntu-24.04.3-desktop-amd64.iso</td><td>Downloading</td><td class="hide-s">6.1 GB</td>
+                <td><span class="segs"><i style="--to:.92;--d:2.2s"></i><i style="--to:.71;--d:1.8s"></i><i style="--to:.88;--d:2.4s"></i><i style="--to:.64;--d:1.6s"></i><i style="--to:.95;--d:2.6s"></i><i style="--to:.77;--d:2s"></i><i style="--to:.83;--d:2.3s"></i><i style="--to:.69;--d:1.7s"></i></span></td>
+                <td class="hide-s">18.4 MB/s</td><td class="hide-s">1 min</td></tr>
+              <tr><td>lecture-07-recording.mp4</td><td>Downloading</td><td class="hide-s">1.2 GB</td><td><span class="bar"><i style="width:41%"></i></span></td><td class="hide-s">9.6 MB/s</td><td class="hide-s">1 min</td></tr>
+              <tr><td>driver-pack-2026.exe</td><td class="warn">Paused</td><td class="hide-s">740 MB</td><td><span class="bar"><i style="width:63%"></i></span></td><td class="hide-s"></td><td class="hide-s"></td></tr>
+              <tr><td>project-assets.zip</td><td>Queued</td><td class="hide-s">2.4 GB</td><td><span class="bar"></span></td><td class="hide-s"></td><td class="hide-s"></td></tr>
+              <tr><td>Blender-4.5-windows-x64.msi</td><td class="ok">Completed</td><td class="hide-s">382 MB</td><td><span class="bar ok"><i style="width:100%"></i></span></td><td class="hide-s"></td><td class="hide-s"></td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
-      <figcaption class="file-foot"><span>8 connections</span><span class="state"><span class="busy">Downloading</span><span class="done">Done</span></span></figcaption>
+      <figcaption>The Vexrin window in its default dark theme. File names and speeds are examples; real speed depends on the server and your connection.</figcaption>
     </figure>
 
-    <h2 id="features">What it does</h2>
-    <dl class="features">
-      <dt>Several connections</dt>
-      <dd>Large files are split into parts that download at the same time, when the server allows it.</dd>
-      <dt>Pause and resume</dt>
-      <dd>Stop a download and continue later, even after a restart. A connection that stalls is retried from where it stopped.</dd>
-      <dt>Browser downloads</dt>
-      <dd>The extension for Chrome, Edge and Brave hands file downloads to Vexrin. If Vexrin can't be reached, the browser keeps the download.</dd>
-      <dt>Video</dt>
-      <dd>Save videos from YouTube and most streaming sites in the quality you choose. DRM-protected video can't be saved.</dd>
-      <dt>Queues and schedules</dt>
-      <dd>Line up downloads and let them run at the time you set.</dd>
-      <dt>Expired links</dt>
-      <dd>Give an unfinished download a new link and keep the part you already have.</dd>
-      <dt>No account</dt>
-      <dd>Nothing to sign up for and no tracking. Vexrin checks GitHub for updates and asks before installing one.</dd>
-    </dl>
+    <section id="features">
+      <h2>What it does</h2>
+      <p class="intro">Everything a browser's download bar doesn't: big files, bad connections, long queues.</p>
+      <div class="grid">
+        <div><h3>Several connections</h3><p>Large files are split into parts that download at the same time, when the server allows it.</p></div>
+        <div><h3>Pause and resume</h3><p>Stop a download and continue later, even after restarting the computer.</p></div>
+        <div><h3>Stalled connections</h3><p>If a connection goes quiet for 30 seconds, Vexrin reconnects and continues from where it stopped.</p></div>
+        <div><h3>Browser downloads</h3><p>The extension for Chrome, Edge and Brave hands file downloads to Vexrin. If Vexrin can't be reached, the browser keeps the download.</p></div>
+        <div><h3>Queues and schedules</h3><p>Line downloads up, choose how many run at once, and set the hours they're allowed to run.</p></div>
+        <div><h3>Expired links</h3><p>Give an unfinished download a new link and keep the part you already have.</p></div>
+        <div><h3>Already downloaded</h3><p>Adding a file you already have asks first: download again, skip, or cancel.</p></div>
+        <div><h3>Check a file</h3><p>Calculate a file's SHA-256, or compare it with a checksum you copied from the download page.</p></div>
+        <div><h3>Updates you approve</h3><p>Vexrin checks GitHub for new versions, asks before installing, and verifies the installer first.</p></div>
+      </div>
+    </section>
 
-    <h2 id="setup">Setup</h2>
-    <ol class="steps">
-      <li>Download the installer and run it.</li>
-      <li>Add the browser extension: in Vexrin, click the globe button at the top and follow the steps.</li>
-      <li>Click download links as usual. Vexrin takes the files from there.</li>
-    </ol>
+    <section id="video" class="split">
+      <div>
+        <h2>Video in the quality you pick</h2>
+        <p class="muted">A Download with Vexrin button appears over videos on the page. Vexrin looks at what the video really offers and lists only those qualities, with an estimated size for each.</p>
+        <ul class="plain">
+          <li><b>YouTube and most video sites</b>, including players that stream in pieces (HLS and DASH).</li>
+          <li><b>From the page, the right-click menu or the extension popup</b>, whichever is closer.</li>
+          <li><b>Audio only</b> as MP3, or M4A in the original quality.</li>
+          <li><b>Not DRM-protected video.</b> Paid streaming services that lock their video can't be saved.</li>
+        </ul>
+      </div>
+      <div class="picker" aria-label="Example of the quality list">
+        <h3>Building a wooden kayak, part 3</h3>
+        <p class="src">youtube.com, 14:32</p>
+        <ul>
+          <li>2160p (4K) <span>1.9 GB</span></li>
+          <li>1440p (2K) <span>980 MB</span></li>
+          <li class="on">1080p <span>410 MB</span></li>
+          <li>720p <span>210 MB</span></li>
+          <li>480p <span>96 MB</span></li>
+          <li>360p <span>62 MB</span></li>
+          <li>Audio only (M4A) <span>13 MB</span></li>
+        </ul>
+      </div>
+    </section>
 
-    <h2>Trial and license</h2>
-    <p>Vexrin is free to try for 40 days with every feature. Opening it on consecutive days adds a few extra days. After the trial, a license key keeps new downloads going; downloads already in your list can still be finished.</p>
+    <section id="setup">
+      <h2>Set up in three steps</h2>
+      <p class="intro">No account and no sign-in. Everything stays on your computer.</p>
+      <ol class="steps">
+        <li><h3>Install</h3><p>Download the installer and run it. Nothing else to install: .NET is included.</p></li>
+        <li><h3>Add the extension</h3><p>In Vexrin, click Browser extension in the sidebar. It opens your browser's extension page and walks you through it.</p></li>
+        <li><h3>Download as usual</h3><p>Click download links like you always do. Vexrin picks up the files; pages and forms stay in the browser.</p></li>
+      </ol>
+    </section>
+
+    <section id="new">
+      <h2>New in 1.5</h2>
+      <p class="intro">The biggest release so far. <a href="https://github.com/mk47brutal/Vexrin/blob/main/CHANGELOG.md">Read the full list of changes</a>.</p>
+      <ul class="news">
+        <li><h3>Updates inside the app</h3><p>Checks once a day, asks first, verifies the installer's size and checksum.</p></li>
+        <li><h3>Quality picker</h3><p>Shows the qualities a video really has, from 360p up to 4K, with sizes.</p></li>
+        <li><h3>Streamed video</h3><p>Players that stream in pieces are saved whole, from YouTube and most other sites.</p></li>
+        <li><h3>Refresh download address</h3><p>Swap an expired link for a fresh one without losing progress.</p></li>
+        <li><h3>No more hanging downloads</h3><p>A connection that stops sending data is retried instead of waiting forever.</p></li>
+        <li><h3>YouTube button fixed</h3><p>In 1.5.1 the Download with Vexrin button shows up over YouTube videos again.</p></li>
+      </ul>
+    </section>
+
+    <section id="faq">
+      <h2>Questions</h2>
+      <div class="faq">
+        <details><summary>Is Vexrin free?</summary><p>For 40 days, with every feature. Opening it on consecutive days adds a few extra days. After that, a license key keeps new downloads going, and downloads already in your list can still be finished.</p></details>
+        <details><summary>Which browsers does it work with?</summary><p>Chrome, Microsoft Edge and Brave. Firefox isn't supported yet.</p></details>
+        <details><summary>What do I need to run it?</summary><p>64-bit Windows 10 or Windows 11. The installer includes everything Vexrin needs, so you don't have to install .NET separately.</p></details>
+        <details><summary>Windows warns me when I run the installer.</summary><p>The installer isn't code-signed yet, so SmartScreen may call it an unrecognized app. Choose More info, then Run anyway. Only download Vexrin from its GitHub releases page.</p></details>
+        <details><summary>Does Vexrin collect any data?</summary><p>No. There's no account and no analytics. Vexrin connects to the sites you download from and to GitHub to check for updates. <a href="https://github.com/mk47brutal/Vexrin/blob/main/docs/PRIVACY.md">Privacy details</a>.</p></details>
+        <details><summary>Will it make my downloads faster?</summary><p>Often, for large files on servers that allow several connections. But speed depends on the server and your connection, so no download manager can promise a fixed speed-up.</p></details>
+      </div>
+    </section>
+
+    <div class="band">
+      <div><h2>Try Vexrin free for 40 days</h2><p>Every feature included. No account needed.</p></div>
+      <a class="button" href="https://github.com/mk47brutal/Vexrin/releases/latest" data-release-download>Download for Windows</a>
+    </div>
   </main>
 
   <footer>
     <nav aria-label="More">
       <a href="https://github.com/mk47brutal/Vexrin">Source on GitHub</a>
       <a href="https://github.com/mk47brutal/Vexrin/releases">All releases</a>
+      <a href="https://github.com/mk47brutal/Vexrin/blob/main/CHANGELOG.md">Changelog</a>
       <a href="download-manager.html">What a download manager is for</a>
       <a href="idm-alternative.html">Vexrin and IDM</a>
       <a href="https://github.com/mk47brutal/Vexrin/blob/main/docs/PRIVACY.md">Privacy</a>
