@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vexrin: download manager for Windows</title>
-<meta name="description" content="Vexrin is a download manager for Windows. It downloads each file over several connections, resumes after a dropped connection, takes over downloads from Chrome, Edge and Brave, and saves video in the quality you pick. Free 40-day trial.">
+<meta name="description" content="Vexrin is a download manager for Windows. It downloads each file over several connections, resumes after a dropped connection, takes over downloads from Chrome, Edge and Brave, saves video in the quality you pick and downloads torrents. Free 40-day trial.">
 <link rel="canonical" href="https://mk47brutal.github.io/Vexrin/">
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="stylesheet" href="site.css">
@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://mk47brutal.github.io/Vexrin/">
 <meta property="og:image" content="https://mk47brutal.github.io/Vexrin/logo.png">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Vexrin","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows 10, Windows 11","description":"Download manager for Windows with multi-connection downloads, pause and resume, browser integration for Chrome, Edge and Brave, and video downloads.","url":"https://mk47brutal.github.io/Vexrin/","downloadUrl":"https://github.com/mk47brutal/Vexrin/releases/latest","softwareVersion":"1.5.1"}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Vexrin","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows 10, Windows 11","description":"Download manager for Windows with multi-connection downloads, pause and resume, browser integration for Chrome, Edge and Brave, and video downloads.","url":"https://mk47brutal.github.io/Vexrin/","downloadUrl":"https://github.com/mk47brutal/Vexrin/releases/latest","softwareVersion":"1.6.0"}
 </script>
 </head>
 <body>
@@ -87,9 +87,12 @@
         <div><h3>Browser downloads</h3><p>The extension for Chrome, Edge and Brave hands file downloads to Vexrin. If Vexrin can't be reached, the browser keeps the download.</p></div>
         <div><h3>Queues and schedules</h3><p>Line downloads up, choose how many run at once, and set the hours they're allowed to run.</p></div>
         <div><h3>Expired links</h3><p>Give an unfinished download a new link and keep the part you already have.</p></div>
+        <div><h3>Torrents</h3><p>Magnet links and .torrent files, with the file list first so you pick what to download. Seeding stops at the ratio you set.</p></div>
         <div><h3>Already downloaded</h3><p>Adding a file you already have asks first: download again, skip, or cancel.</p></div>
         <div><h3>Check a file</h3><p>Calculate a file's SHA-256, or compare it with a checksum you copied from the download page.</p></div>
         <div><h3>Updates you approve</h3><p>Vexrin checks GitHub for new versions, asks before installing, and verifies the installer first.</p></div>
+        <div><h3>When everything is done</h3><p>Close Vexrin, put the computer to sleep or shut it down once the last download finishes.</p></div>
+        <div><h3>Paste and go</h3><p>Ctrl+V adds every link on the clipboard. Closing the window keeps Vexrin in the tray.</p></div>
       </div>
     </section>
 
@@ -130,15 +133,17 @@
     </section>
 
     <section id="new">
-      <h2>New in 1.5</h2>
-      <p class="intro">The biggest release so far. <a href="https://github.com/mk47brutal/Vexrin/blob/main/CHANGELOG.md">Read the full list of changes</a>.</p>
+      <h2>New in 1.6</h2>
+      <p class="intro">Torrents arrive, on top of everything from 1.5. <a href="https://github.com/mk47brutal/Vexrin/blob/main/CHANGELOG.md">Read the full list of changes</a>.</p>
       <ul class="news">
+        <li><h3>Torrent downloads</h3><p>Paste a magnet link or open a .torrent file. Choose the files, watch peers and trackers, and set seeding limits.</p></li>
+        <li><h3>From the browser too</h3><p>Clicking a magnet link or a .torrent download opens it in Vexrin.</p></li>
         <li><h3>Updates inside the app</h3><p>Checks once a day, asks first, verifies the installer's size and checksum.</p></li>
         <li><h3>Quality picker</h3><p>Shows the qualities a video really has, from 360p up to 4K, with sizes.</p></li>
         <li><h3>Streamed video</h3><p>Players that stream in pieces are saved whole, from YouTube and most other sites.</p></li>
         <li><h3>Refresh download address</h3><p>Swap an expired link for a fresh one without losing progress.</p></li>
         <li><h3>No more hanging downloads</h3><p>A connection that stops sending data is retried instead of waiting forever.</p></li>
-        <li><h3>YouTube button fixed</h3><p>In 1.5.1 the Download with Vexrin button shows up over YouTube videos again.</p></li>
+        <li><h3>YouTube button fixed</h3><p>The Download with Vexrin button shows up over YouTube videos again.</p></li>
       </ul>
     </section>
 
@@ -150,6 +155,7 @@
         <details><summary>What do I need to run it?</summary><p>64-bit Windows 10 or Windows 11. The installer includes everything Vexrin needs, so you don't have to install .NET separately.</p></details>
         <details><summary>Windows warns me when I run the installer.</summary><p>The installer isn't code-signed yet, so SmartScreen may call it an unrecognized app. Choose More info, then Run anyway. Only download Vexrin from its GitHub releases page.</p></details>
         <details><summary>Does Vexrin collect any data?</summary><p>No. There's no account and no analytics. Vexrin connects to the sites you download from and to GitHub to check for updates. <a href="https://github.com/mk47brutal/Vexrin/blob/main/docs/PRIVACY.md">Privacy details</a>.</p></details>
+        <details><summary>Does Vexrin download torrents?</summary><p>Yes, from magnet links and .torrent files. It shows the files first, so you can skip what you don't need, and keeps sharing (seeding) until a share ratio of 1.0 unless you change it. While a torrent runs, the other people sharing it can see your IP address; that is how BitTorrent works in every client. Only download and share what you have the right to.</p></details>
         <details><summary>Will it make my downloads faster?</summary><p>Often, for large files on servers that allow several connections. But speed depends on the server and your connection, so no download manager can promise a fixed speed-up.</p></details>
       </div>
     </section>

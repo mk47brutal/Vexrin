@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Torrents
+## 1.6.0 — Torrents
 **BitTorrent downloads**
 - Magnet links and .torrent files download in Vexrin. Paste a magnet link, click **Torrent** to open a .torrent file, drop one onto the window, or open it from Windows (the installer can register Vexrin for magnet links and .torrent files).
 - The **Add torrent** window lists the files first: choose which to download and where. For a magnet link the list comes from other peers; **Download everything without waiting** starts at once instead.
@@ -10,6 +10,7 @@
 - **Torrents** in the sidebar: listening port (a random one is chosen once), DHT, peer exchange, local peers, UPnP/NAT-PMP, encryption (prefer, require, off), download and upload limits, maximum connections, seeding limits.
 - Browser extension: clicking a magnet link or downloading a .torrent file opens it in Vexrin (new option **Open magnet links and .torrent downloads in Vexrin**). If Vexrin is not running, the browser handles it as before.
 - Built on MonoTorrent 3.0.2 (MIT license).
+- Also includes the YouTube button fix from 1.5.1.
 
 ## 1.5.1 — Download button on YouTube
 - Fixed: the "Download with Vexrin" button did not appear over YouTube videos (and other players that cover the video with their own control layers or make it ignore the mouse). The button now also finds the video by its position on screen.
