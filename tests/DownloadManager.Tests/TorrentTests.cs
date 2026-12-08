@@ -202,6 +202,8 @@ public class TorrentEngineTests
                 AllowLocalPeerDiscovery = false,
                 DhtEndPoint = null,
                 CacheDirectory = Path.Combine(root, "seed-cache"),
+                // The test seeder never restarts: no fast-resume files to write (and to collide with on Windows).
+                AutoSaveLoadFastResume = false,
                 ListenEndPoints = new() { ["ipv4"] = new IPEndPoint(IPAddress.Loopback, port) },
             }.ToSettings());
             var manager = await engine.AddAsync(torrent, Path.Combine(root, "seed"));
@@ -213,7 +215,8 @@ public class TorrentEngineTests
         public async ValueTask DisposeAsync()
         {
             try { await Engine.StopAllAsync(TimeSpan.FromSeconds(5)); }
-            catch (ObjectDisposedException) { /* MonoTorrent stop race; the engine is disposed next anyway */ }
+            catch (Exception ex) when (ex is ObjectDisposedException or IOException)
+            { /* MonoTorrent stop race or a cache file still open; the engine is disposed next anyway */ }
             Engine.Dispose();
         }
     }
