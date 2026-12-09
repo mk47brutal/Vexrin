@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.4 — New license signing key
+- Vexrin checks license keys against a new signing key (fingerprint A0691901). Keys issued with the previous key are no longer accepted; ask for a new key if yours stops working.
+- Nothing else changes: the trial, existing downloads and settings stay as they are.
+
 ## 1.6.3 — Movable page button, torrents from the browser
 - The **Download with Vexrin** button over videos and images can be dragged. Its spot is remembered for each site (for example bottom left on every YouTube video). A plain click still downloads. **Reset button positions** in the extension settings puts it back.
 - Fixed: downloading a .torrent file in the browser did not open it in Vexrin. The file usually finishes before the browser knows its name, and finished downloads were ignored. A .torrent that finished in the last few minutes is now handed over too (Vexrin fetches it again with the browser's cookies; the browser's copy stays in Downloads).

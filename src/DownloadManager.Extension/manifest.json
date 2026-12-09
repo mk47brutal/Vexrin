@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Vexrin Integration",
-  "version": "1.6.3",
+  "version": "1.6.4",
   "description": "Vexrin free download manager for Windows with multi-connection downloads, pause and resume, queues, and browser integration.",
   "minimum_chrome_version": "110",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArSs3yfvq7N5dBxoaYoPKXimUfpKTy8aOCYiqjgOKCqX88Pbb5uV5qPX5jRr+8Ot9eCUgtQfLWMzd2C1jMDhHs/lggf2+qIhGFBBLvkiQqoxiJgFhT4ic9n/Qi/2oP/SK4S50P31BZdzS08QDgc4S5u6qVBTdBHBfvIQeiPzmPwOm5VC0FTLOuLeuNyZG9TxVkItV8orwwEe3JeaUe9vqfkeI1Thk+F4hnwLjMzleNqNJShQpCsQI1/4dbnJVy1R8Qm8rfsKNnOZrluKBLiCC2RWrjueoBMHtr33xUA4AcXPds6t2+ILv4twVXk98+/k2fHEL+fqPIfSdq4Y2xYIPGQIDAQAB",
