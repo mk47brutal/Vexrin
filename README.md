@@ -22,6 +22,8 @@ Multi-connection downloads, pause and resume, torrents and magnet links, video d
 
 <p align="center"><img src="docs/screenshots/main.png" width="820" alt="The Vexrin window: download list with finished downloads, a seeding torrent and a video downloading (Vexrin Light theme)" /></p>
 
+<p align="center"><a href="https://mk47brutal.github.io/Vexrin/#demo"><img src="docs/media/vexrin-demo-thumb.jpg" width="240" alt="Play the 60-second Vexrin demo video" /></a><br /><sub><a href="https://mk47brutal.github.io/Vexrin/#demo">Watch the 60-second demo</a> (or <a href="docs/media/vexrin-demo.mp4">download the video</a>)</sub></p>
+
 Vexrin is for people who download big files and want more control than the browser's download bar: it splits files over several connections when the server allows it, continues after a dropped connection or a restart, takes over downloads from your browser, and also handles torrents and video.
 
 **Free for 40 days** with every feature, then a license key. No account, no tracking: your downloads, settings and history stay on your PC.

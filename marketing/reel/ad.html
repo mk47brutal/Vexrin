@@ -1,0 +1,596 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#e9e9ee;font-family:Inter,sans-serif;color:#1b1a21;-webkit-font-smoothing:antialiased}
+.scene{position:absolute;inset:0;display:none;overflow:hidden}
+
+/* Instagram-style caption: each line on its own white box */
+#cap{position:absolute;left:70px;right:70px;top:250px;text-align:center;z-index:50;pointer-events:none}
+#cap span{font:700 54px/1.42 Inter,sans-serif;background:#fff;color:#000;padding:6px 22px;border-radius:14px;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone;box-shadow:0 4px 18px rgba(0,0,0,.12)}
+
+/* cursor + click ripple + keys */
+#cursor{position:absolute;left:0;top:0;width:46px;height:66px;z-index:60;transform-origin:4px 4px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+#ripple{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:5px solid rgba(102,68,214,.8);z-index:59;opacity:0}
+#keys{position:absolute;left:0;right:0;top:1500px;display:flex;justify-content:center;gap:18px;z-index:58;opacity:0}
+#keys b{font:700 52px Inter;background:#fff;border:3px solid #d5d3dd;border-bottom-width:9px;border-radius:18px;padding:18px 34px;color:#1b1a21}
+
+/* generic browser (drawn at display size) */
+.browser{position:absolute;left:40px;right:40px;top:470px;height:1040px;border-radius:26px;overflow:hidden;background:#fff;
+  box-shadow:0 2px 6px rgba(0,0,0,.08),0 50px 90px -40px rgba(20,18,30,.5);border:2px solid #d8d8de}
+.tabs{height:78px;background:#e3e3e9;display:flex;align-items:flex-end;padding:0 20px;gap:10px}
+.tab{height:62px;background:#fff;border-radius:16px 16px 0 0;padding:0 28px;display:flex;align-items:center;gap:14px;font-size:27px;color:#333;max-width:520px;white-space:nowrap;overflow:hidden}
+.fav{width:26px;height:26px;border-radius:7px;flex:none}
+.bar{height:84px;display:flex;align-items:center;gap:22px;padding:0 24px;border-bottom:2px solid #ececf0}
+.navi{width:30px;height:30px;border-radius:50%;border:3px solid #9a9aa4;flex:none;opacity:.6}
+.url{flex:1;height:58px;border-radius:29px;background:#f0f0f4;display:flex;align-items:center;padding:0 28px;font-size:27px;color:#444;gap:14px;white-space:nowrap;overflow:hidden}
+.url i{width:18px;height:22px;border:3px solid #777;border-radius:4px;flex:none}
+.dlico{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.page{position:absolute;left:0;right:0;top:162px;bottom:0;overflow:hidden}
+
+/* S1 downloads popup */
+#s1 .page{background:#fafafb;padding:70px 60px}
+.ghost{background:#ececf1;border-radius:10px;height:30px;margin-bottom:22px}
+.popup{position:absolute;right:26px;top:152px;width:800px;background:#fff;border-radius:22px;box-shadow:0 10px 40px rgba(0,0,0,.22);border:2px solid #e2e2e8;padding:30px 34px 34px;z-index:5}
+.popup h4{font-size:30px;font-weight:650;margin-bottom:26px;color:#222}
+.dlitem{display:flex;gap:24px;align-items:flex-start}
+.fileico{width:56px;height:70px;border:4px solid #8b8b96;border-radius:8px;flex:none;position:relative;background:#fff}
+.fileico:after{content:"ISO";position:absolute;bottom:6px;left:0;right:0;text-align:center;font:800 14px Inter;color:#8b8b96}
+.dlname{font-size:31px;font-weight:600;color:#222}
+.dlstat{font-size:27px;color:#666;margin-top:8px;font-variant-numeric:tabular-nums}
+.dlbar{height:8px;border-radius:4px;background:#e6e6ec;margin-top:18px;overflow:hidden}
+.dlbar b{display:block;height:100%;background:#1a73e8;border-radius:4px}
+.retry{font-size:28px;color:#1a73e8;font-weight:650;margin-top:16px;display:inline-block}
+
+/* S2 punch words */
+#s2{background:#6644d6;color:#fff}
+#s2word{position:absolute;left:0;right:0;top:760px;text-align:center;font:800 190px/1 Inter;letter-spacing:-.05em}
+#s2logo{position:absolute;left:0;right:0;top:700px;display:flex;flex-direction:column;align-items:center;gap:40px;font:800 140px Inter;letter-spacing:-.04em}
+#s2logo img{width:260px;height:260px;border-radius:58px;box-shadow:0 30px 60px rgba(0,0,0,.25)}
+
+/* download page */
+.dlpage{padding:80px 70px}
+.dlpage .site{font-size:28px;font-weight:700;color:#e95420;margin-bottom:60px}
+.dlpage h1{font-size:76px;letter-spacing:-.03em;line-height:1.05;font-weight:780}
+.dlpage p{font-size:32px;color:#555;line-height:1.45;margin:34px 0 54px;max-width:820px}
+.getbtn{display:inline-block;background:#0e8420;color:#fff;font:650 36px Inter;padding:30px 46px;border-radius:12px}
+.getmeta{font-size:28px;color:#777;margin-top:22px}
+/* the real Vexrin page button style (overlay.js), drawn at 2.4x */
+.vxbtn{position:absolute;z-index:8;font:600 34px/1 Inter;color:#fff;background:#2563eb;padding:22px 34px;border-radius:999px;
+  box-shadow:0 5px 19px rgba(0,0,0,.35);white-space:nowrap;transform-origin:0 50%}
+.vxbtn.ok{background:#15803d}
+
+/* video page */
+#s5 .page{background:#0f0f0f;color:#fff}
+.player{position:absolute;left:0;right:0;top:0;height:560px;background:linear-gradient(135deg,#3b2a1a,#7a4b21 40%,#c98a3d 70%,#2a1c12);overflow:hidden}
+.player .sun{position:absolute;right:170px;top:120px;width:180px;height:180px;border-radius:50%;background:#ffd89a;box-shadow:0 0 120px 40px rgba(255,200,120,.5)}
+.player .hill{position:absolute;left:-100px;right:-100px;bottom:-160px;height:360px;border-radius:50%;background:#2a1a0f}
+.player .hill2{position:absolute;left:300px;right:-300px;bottom:-200px;height:360px;border-radius:50%;background:#1c120a}
+.ctrl{position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(transparent,rgba(0,0,0,.7))}
+.ctrl i{position:absolute;left:30px;right:30px;bottom:24px;height:7px;background:rgba(255,255,255,.35);border-radius:4px}
+.ctrl i b{display:block;width:34%;height:100%;background:#f03;border-radius:4px}
+.vtitle{position:absolute;left:36px;right:36px;top:600px;font-size:40px;font-weight:700;line-height:1.25}
+.vchan{position:absolute;left:36px;top:720px;display:flex;align-items:center;gap:20px;font-size:30px;color:#aaa}
+.vchan i{width:64px;height:64px;border-radius:50%;background:#e87d0d}
+
+/* Vexrin main window (native px, scaled by camera) */
+#stage{position:absolute;left:0;top:0;width:1163px;height:689px;transform-origin:0 0}
+.vx{--bg:#F4F4F6;--side:#EBEBEF;--surf:#FFFFFF;--bord:#E0DFE6;--text:#1B1A21;--text2:#56545F;--acc:#6644D6;--nav:#E4DEF8;--ok:#2E8653;--warn:#A2660A;--track:#E3E1EB;--fill:#6644D6;
+  position:absolute;inset:0;background:var(--bg);color:var(--text);font:14px Inter;border-radius:10px;overflow:hidden;border:1px solid #c9c8d2;
+  box-shadow:0 30px 80px -20px rgba(20,18,30,.45)}
+.vx .tb{height:30px;display:flex;align-items:center;gap:8px;padding:0 10px;font-size:12px;color:var(--text2);background:var(--side)}
+.vx .tb img{width:16px;height:16px;border-radius:4px}
+.vx .side{position:absolute;left:0;top:30px;bottom:0;width:232px;background:var(--side);border-right:1px solid var(--bord);padding:14px 12px}
+.vx .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;margin:2px 6px 22px}
+.vx .brand img{width:28px;height:28px;border-radius:7px}
+.vx .lib{font-size:11px;font-weight:600;color:var(--text2);letter-spacing:.04em;margin:0 10px 8px}
+.vx .nav{display:flex;justify-content:space-between;padding:7px 10px 7px 36px;border-radius:6px;margin-bottom:2px;position:relative}
+.vx .nav.sel{background:var(--nav)}
+.vx .nav.sel:before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:2px;background:var(--acc)}
+.vx .nav span{color:var(--text2);font-size:12px}
+.vx .tools{position:absolute;left:12px;right:12px;bottom:60px}
+.vx .tools div{padding:9px 10px 9px 36px}
+.vx .main{position:absolute;left:233px;right:0;top:30px;bottom:0;padding:18px 26px}
+.vx h2{font-size:23px;font-weight:650;letter-spacing:-.01em;display:flex;align-items:baseline;gap:12px}
+.vx h2 span{font-size:12px;color:var(--text2);font-weight:500}
+.vx .search{position:absolute;right:166px;top:20px;width:250px;height:34px;border:1px solid var(--bord);border-radius:6px;background:var(--surf);padding:8px 34px;color:var(--text2);font-size:13px}
+.vx .types{position:absolute;right:26px;top:20px;width:132px;height:34px;border:1px solid var(--bord);border-radius:6px;background:var(--surf);padding:8px 10px;font-size:13px}
+.vx .paste{position:absolute;left:26px;right:224px;top:70px;height:42px;border:1px solid var(--bord);border-radius:6px;background:var(--surf);padding:12px 40px;color:var(--text2);font-size:14px;white-space:nowrap;overflow:hidden}
+.vx .paste.typed{color:var(--text)}
+.vx .paste.focus{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 25%,transparent)}
+.vx .torbtn{position:absolute;right:110px;top:70px;height:42px;padding:12px 16px;font-size:14px}
+.vx .add{position:absolute;right:26px;top:70px;width:78px;height:42px;border-radius:6px;background:var(--acc);color:#fff;font-weight:600;display:flex;align-items:center;justify-content:center}
+.vx .acts{position:absolute;left:36px;right:26px;top:130px;display:flex;gap:30px;font-size:14px;color:var(--text)}
+.vx .table{position:absolute;left:26px;right:26px;top:166px;bottom:44px;background:var(--surf);border:1px solid var(--bord);border-radius:8px;overflow:hidden}
+.vx .row{display:grid;grid-template-columns:180px 110px 82px 76px 82px 84px 82px 80px 1fr;align-items:center;height:54px;border-bottom:1px solid var(--bord);padding:0 10px;font-size:13.5px}
+.vx .row.h{height:36px;font-size:12px;color:var(--text2)}
+.vx .row.new{background:color-mix(in srgb,var(--acc) 7%,var(--surf))}
+.vx .nm b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
+.vx .nm i{display:block;font-style:normal;color:var(--text2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vx .ok{color:var(--ok)}.vx .dl{color:var(--acc)}.vx .warn{color:var(--warn)}
+.vx .pg i{display:block;height:4px;width:62px;border-radius:2px;background:var(--track);overflow:hidden}
+.vx .pg i b{display:block;height:100%;background:var(--fill)}
+.vx .pg em{font-style:normal;font-size:11.5px;color:var(--text2)}
+.vx .foot{position:absolute;left:26px;right:26px;bottom:12px;display:flex;justify-content:space-between;font-size:12.5px;color:var(--text2)}
+
+/* dialogs (native px, inside stage) */
+.dlg{position:absolute;background:var(--surf,#fff);color:var(--text,#1b1a21);border:1px solid #cfcdd8;border-radius:10px;box-shadow:0 30px 70px rgba(20,18,30,.35);padding:22px 24px;font:14px Inter;display:none;z-index:20}
+.dlg h3{font-size:19px;font-weight:650;margin-bottom:6px}
+.dlg .mut{color:#56545F;font-size:12.5px}
+.dlg .sec{font-size:11px;font-weight:600;letter-spacing:.04em;color:#56545F;margin:18px 0 6px}
+.dlg .combo{height:34px;border:1px solid #E0DFE6;border-radius:6px;padding:8px 10px;display:flex;justify-content:space-between;position:relative}
+.dlg .list{position:absolute;left:0;right:0;top:36px;background:#fff;border:1px solid #d6d4de;border-radius:6px;box-shadow:0 10px 24px rgba(0,0,0,.15);padding:4px;display:none}
+.dlg .list div{padding:8px 8px;border-radius:4px}
+.dlg .list div.hi{background:#E4DEF8}
+.dlg .btns{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.dlg .btn{height:34px;padding:8px 18px;border:1px solid #E0DFE6;border-radius:6px}
+.dlg .btn.p{background:#6644D6;color:#fff;border-color:#6644D6;font-weight:600}
+.dlg .files{border:1px solid #E0DFE6;border-radius:6px;margin-top:8px}
+.dlg .file{display:flex;align-items:center;gap:10px;padding:9px 10px;border-bottom:1px solid #eeedf2}
+.dlg .file:last-child{border-bottom:0}
+.dlg .file span{margin-left:auto;color:#56545F;font-size:12.5px}
+.cb{width:16px;height:16px;border-radius:4px;border:1.5px solid #8a8794;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:800}
+.cb.on{background:#6644D6;border-color:#6644D6}
+.dim{position:absolute;inset:0;background:rgba(20,18,30,.25);display:none;z-index:19;border-radius:10px}
+
+/* toasts */
+.toast{position:absolute;left:50%;top:1450px;transform:translateX(-50%);display:flex;align-items:center;gap:20px;background:#1b1a21;color:#fff;font:600 38px Inter;padding:26px 38px;border-radius:24px;z-index:40;white-space:nowrap;opacity:0;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.toast.good{background:#15803d}
+
+/* S6 montage */
+#s6{background:#17161C}
+#s6name{position:absolute;left:0;right:0;top:1420px;text-align:center;font:750 64px Inter;color:#fff;letter-spacing:-.02em}
+#s6word{position:absolute;left:60px;right:60px;top:700px;text-align:center;font:800 150px/1.02 Inter;letter-spacing:-.05em;color:#fff;display:none}
+
+/* S7 CTA */
+#s7{background:#fff}
+#s7 .brand{position:absolute;left:90px;top:400px;display:flex;align-items:center;gap:26px;font-size:76px;font-weight:750;letter-spacing:-.03em}
+#s7 .brand img{width:140px;height:140px;border-radius:32px}
+#s7 h2{position:absolute;left:90px;right:140px;top:640px;font-size:108px;line-height:1.0;letter-spacing:-.045em;font-weight:780}
+#s7 .sub{position:absolute;left:90px;right:140px;top:1000px;font-size:46px;color:#56545F;line-height:1.3}
+#s7 .btn{position:absolute;left:90px;top:1170px;background:#6644D6;color:#fff;font-size:48px;font-weight:650;padding:36px 60px;border-radius:20px;transform-origin:0 50%}
+#s7 .curl{position:absolute;left:90px;top:1340px;font-size:40px;color:#1b1a21;font-weight:600}
+#s7 .bio{position:absolute;left:90px;top:1400px;font-size:36px;color:#6644D6;font-weight:600}
+</style></head><body>
+
+<div id="cap"></div>
+<svg id="cursor" viewBox="0 0 23 33"><path d="M1.5 1.5v26.6l6.4-6.2 4.1 9.6 4.4-1.9-4.1-9.4h8.9z" fill="#fff" stroke="#000" stroke-width="2" stroke-linejoin="round"/></svg>
+<div id="ripple"></div>
+<div id="keys"><b>Ctrl</b><b>V</b></div>
+<div class="toast" id="toast"></div>
+
+<!-- S1: a real-looking browser download that fails -->
+<section class="scene" id="s1">
+  <div id="s1cam" style="position:absolute;inset:0;transform-origin:700px 760px">
+  <div class="browser">
+    <div class="tabs"><div class="tab"><i class="fav" style="background:#e95420"></i>Download Ubuntu Desktop</div><div class="tab" style="background:transparent;color:#666"><i class="fav" style="background:#999"></i>New tab</div></div>
+    <div class="bar"><i class="navi"></i><i class="navi"></i><div class="url"><i></i>ubuntu.com/download/desktop/thank-you</div><div class="dlico" id="s1ico" style="background:#d6e6fd"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16" stroke="#1a73e8" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg></div></div>
+    <div class="page"><div class="ghost" style="width:46%;height:46px"></div><div class="ghost" style="width:82%"></div><div class="ghost" style="width:76%"></div><div class="ghost" style="width:64%"></div><div class="ghost" style="width:0;height:60px;background:none"></div><div class="ghost" style="width:88%"></div><div class="ghost" style="width:70%"></div></div>
+    <div class="popup" id="s1pop">
+      <h4>Recent downloads</h4>
+      <div class="dlitem"><div class="fileico"></div><div style="flex:1">
+        <div class="dlname">ubuntu-24.04.1-desktop-amd64.iso</div>
+        <div class="dlstat" id="s1stat"></div>
+        <div class="dlbar" id="s1bar"><b id="s1fill"></b></div>
+        <div class="retry" id="s1retry">Retry</div>
+      </div></div>
+    </div>
+  </div>
+  </div>
+</section>
+
+<!-- S2: punch words -->
+<section class="scene" id="s2"><div id="s2word"></div><div id="s2logo"><img src="logo.png">Vexrin</div></section>
+
+<!-- S3a: the download page with the Vexrin button -->
+<section class="scene" id="s3">
+  <div id="s3cam" style="position:absolute;inset:0;transform:scale(1.2);transform-origin:300px 1000px"><div class="browser">
+    <div class="tabs"><div class="tab"><i class="fav" style="background:#e95420"></i>Download Ubuntu Desktop</div></div>
+    <div class="bar"><i class="navi"></i><i class="navi"></i><div class="url"><i></i>ubuntu.com/download/desktop</div><div class="dlico"></div></div>
+    <div class="page dlpage">
+      <div class="site">Ubuntu</div>
+      <h1>Download Ubuntu Desktop</h1>
+      <p>The latest LTS release, supported with security and maintenance updates.</p>
+      <div class="getbtn" id="getbtn">Download 24.04.1 LTS</div>
+      <div class="getmeta">5.8 GB</div>
+    </div>
+  </div></div>
+  <div class="vxbtn" id="s3btn">Download with Vexrin</div>
+</section>
+
+<!-- S5a: a video page -->
+<section class="scene" id="s5">
+  <div class="browser" style="background:#0f0f0f;border-color:#2a2a2a">
+    <div class="tabs" style="background:#202020"><div class="tab" style="background:#0f0f0f;color:#eee"><i class="fav" style="background:#f03"></i>Sintel, Blender open movie</div></div>
+    <div class="bar" style="border-color:#222"><i class="navi"></i><i class="navi"></i><div class="url" style="background:#222;color:#bbb"><i style="border-color:#888"></i>youtube.com/watch?v=eRsGyueVLvQ</div><div class="dlico"></div></div>
+    <div class="page">
+      <div class="player" id="player"><div class="sun"></div><div class="hill"></div><div class="hill2"></div><div class="ctrl"><i><b></b></i></div></div>
+      <div class="vtitle">Sintel, Blender open movie (4K)</div>
+      <div class="vchan"><i></i>Blender Studio</div>
+    </div>
+  </div>
+  <div class="vxbtn" id="s5btn">Download video with Vexrin</div>
+</section>
+
+<!-- the Vexrin window, used by S3b, S4, S5b, S6 -->
+<section class="scene" id="app" style="background:#e9e9ee">
+  <div id="stage">
+    <div class="vx" id="vx">
+      <div class="tb"><img src="logo.png">Vexrin</div>
+      <div class="side">
+        <div class="brand"><img src="logo.png">Vexrin</div>
+        <div class="lib">LIBRARY</div>
+        <div class="nav sel">All downloads<span id="navAll">45</span></div>
+        <div class="nav">Downloading<span id="navDl">1</span></div>
+        <div class="nav">Queued<span></span></div>
+        <div class="nav">Paused<span>3</span></div>
+        <div class="nav">Completed<span>23</span></div>
+        <div class="nav">Failed<span>10</span></div>
+        <div class="tools"><div>Vexrin Pulse</div><div>Queues and scheduler</div><div>Torrents</div><div>Browser extension</div><div>Options</div></div>
+      </div>
+      <div class="main">
+        <h2>All downloads <span>45 items</span></h2>
+        <div class="search">Search</div><div class="types">All types</div>
+        <div class="paste" id="paste">Paste a download, YouTube or magnet link</div>
+        <div class="torbtn">Torrent</div><div class="add" id="addbtn">Add</div>
+        <div class="acts"><span>Resume</span><span>Pause</span><span>Stop</span><span>Delete</span><span>Show in folder</span></div>
+        <div class="table" id="table"></div>
+        <div class="foot"><span id="footl">1 downloading</span><span>When all downloads finish&nbsp;&nbsp;<b style="font-weight:500;color:var(--text)">Do nothing</b></span></div>
+      </div>
+      <div class="dim" id="dim" data-disp="block"></div>
+    </div>
+    <div class="dlg" data-disp="block" id="torDlg" style="left:330px;top:90px;width:500px">
+      <h3>Add torrent</h3>
+      <div style="font-weight:600;margin-top:10px">Big Buck Bunny</div>
+      <div class="mut" id="torSum" style="margin-top:4px"></div>
+      <div style="display:flex;align-items:center;margin-top:18px"><b style="font-weight:600">Files to download</b><span style="margin-left:auto;display:flex;gap:8px"><span class="btn" style="height:28px;padding:5px 12px;border:1px solid #E0DFE6;border-radius:6px">All</span><span style="height:28px;padding:5px 12px;border:1px solid #E0DFE6;border-radius:6px">None</span></span></div>
+      <div class="files" id="torFiles"></div>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:14px"><i class="cb on">✓</i>Start downloading now</div>
+      <div class="btns"><span class="btn">Cancel</span><span class="btn p" id="torOk">Download</span></div>
+    </div>
+    <div class="dlg" data-disp="block" id="vidDlg" style="left:340px;top:130px;width:480px">
+      <h3>Download from YouTube</h3>
+      <div class="mut">1 link</div>
+      <div class="sec">QUALITY</div>
+      <div class="combo" id="combo"><span id="comboTxt">Best quality (video + audio)</span><span>⌄</span>
+        <div class="list" data-disp="block" id="comboList"><div>Best quality (video + audio)</div><div id="opt1080">1080p video</div><div>720p video</div><div>Audio only (MP3)</div></div>
+      </div>
+      <div class="mut" style="margin-top:16px">Only download videos you have the right to save.</div>
+      <div class="btns"><span class="btn">Cancel</span><span class="btn p" id="vidOk">Download</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- S6: words -->
+<section class="scene" id="s6"><div id="s6word" data-disp="block"></div></section>
+<div id="s6name" style="display:none;position:absolute;z-index:45"></div>
+
+<!-- S7: CTA -->
+<section class="scene" id="s7">
+  <div class="brand" id="s7brand"><img src="logo.png">Vexrin</div>
+  <h2 id="s7h">Downloads that don't start over.</h2>
+  <div class="sub" id="s7sub">Download manager for Windows.<br>Torrents, video, your browser.</div>
+  <div class="btn" id="s7btn">Download for Windows</div>
+  <div class="curl" id="s7url">mk47brutal.github.io/Vexrin</div>
+  <div class="bio" id="s7bio">Link in bio</div>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const out = (p) => 1 - Math.pow(1 - p, 3);
+const inout = (p) => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const back = (p) => { const c = 1.9; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
+const lerp = (a, b, p) => a + (b - a) * p;
+const show = (el, on) => { el.style.display = on ? (el.dataset.disp || '') : 'none'; };
+const THEMES = JSON.parse(`__THEMES__`);
+const THEME_ORDER = ['VexrinDark', 'VexrinLight', 'Midnight', 'Classic', 'Terminal', 'VexrinDark', 'Midnight', 'VexrinLight'];
+const THEME_NAMES = { VexrinDark: 'Vexrin Dark', VexrinLight: 'Vexrin Light', Midnight: 'Midnight', Classic: 'Classic', Terminal: 'Terminal' };
+
+// Cut points. Each scene draws only inside its window.
+const CUTS = [['s1', 0, 6.5], ['s2', 6.5, 8.5], ['s3', 8.5, 13.5], ['app3', 13.5, 21], ['app4', 21, 32], ['s5', 32, 34.6], ['app5', 34.6, 42], ['s6t', 42, 46], ['s6w', 46, 50], ['s7', 50, 60]];
+
+// ---------- captions ----------
+const CAPS = [
+  [-1, 1.8, 'POV: 97% done...'], [1.8, 3.2, 'wifi drops for one second'], [3.2, 4.6, 'you hit Retry'], [4.6, 6.4, 'and it starts again from 0 B'],
+  [8.6, 11.0, 'Vexrin puts a button on downloads'], [11.0, 12.5, 'drag it anywhere'], [12.5, 13.5, 'one click'],
+  [14.0, 16.0, 'downloading in Vexrin'], [16.0, 17.8, 'wifi drops at 97% again'], [17.8, 19.2, 'it carries on from 5.6 GB'], [19.2, 21, 'done. no restart.'],
+  [21.0, 23.2, 'paste a magnet link'], [23.3, 26.5, 'pick only the files you want'], [26.6, 32, 'torrents right inside Vexrin'],
+  [32.0, 34.6, 'videos too'], [34.6, 38.0, 'pick the quality'], [38.0, 42, '1080p, saved'],
+  [42.0, 46, '5 themes'],
+];
+function caption(t) {
+  const c = CAPS.find(([a, b]) => t >= a && t < b);
+  const el = $('cap');
+  if (!c) { el.style.opacity = 0; el.dataset.k = ''; return; }
+  if (el.dataset.k !== c[2]) { el.innerHTML = `<span>${c[2]}</span>`; el.dataset.k = c[2]; }
+  const p = back(prog(t, c[0], c[0] + .22));
+  el.style.opacity = prog(t, c[0], c[0] + .12);
+  el.style.transform = `scale(${.85 + .15 * p})`;
+}
+
+// ---------- cursor ----------
+// Keyframes: [time, target]. Target is [x,y] or a function returning [x,y] (an element's spot right now).
+const SPOT = {};
+const at = (el, fx = .5, fy = .5) => () => { const key = el + fx + fy; const r = (typeof el === 'string' ? $(el) : el).getBoundingClientRect(); if (r.width) SPOT[key] = [r.left + r.width * fx, r.top + r.height * fy]; return SPOT[key] || [540, 1500]; };
+let PATH = [], CLICKS = [], HIDE = [];
+function pt(k) { return typeof k === 'function' ? k() : k; }
+function cursor(t) {
+  const c = $('cursor');
+  const hidden = HIDE.some(([a, b]) => t >= a && t < b) || PATH.length === 0;
+  c.style.display = hidden ? 'none' : '';
+  if (hidden) { $('ripple').style.opacity = 0; return; }
+  let i = 0; while (i < PATH.length - 1 && PATH[i + 1][0] <= t) i++;
+  let x, y;
+  if (i === PATH.length - 1 || t <= PATH[0][0]) { [x, y] = pt(PATH[t <= PATH[0][0] ? 0 : i][1]); }
+  else {
+    const [ta, ka] = PATH[i], [tb, kb] = PATH[i + 1];
+    const [xa, ya] = pt(ka), [xb, yb] = pt(kb);
+    const p = inout(prog(t, ta, tb));
+    // slight arc, like a hand
+    const arc = Math.sin(p * Math.PI) * Math.min(60, Math.hypot(xb - xa, yb - ya) * .12);
+    x = lerp(xa, xb, p); y = lerp(ya, yb, p) - arc;
+  }
+  const click = CLICKS.find((ct) => t >= ct && t < ct + .4);
+  const press = click !== undefined ? 1 - .14 * Math.sin(prog(t, click, click + .18) * Math.PI) : 1;
+  c.style.transform = `translate(${x - 4}px, ${y - 4}px) scale(${press})`;
+  const r = $('ripple');
+  if (click !== undefined) { const p = prog(t, click, click + .4); r.style.left = x + 'px'; r.style.top = y + 'px'; r.style.opacity = 1 - p; r.style.transform = `scale(${.3 + p})`; }
+  else r.style.opacity = 0;
+}
+
+// ---------- the Vexrin window ----------
+function theme(name) { const v = THEMES[name]; const s = $('vx').style;
+  const map = { bg: 'BackgroundBrush', side: 'SidebarBrush', surf: 'SurfaceBrush', bord: 'BorderBrush', text: 'TextBrush', text2: 'TextSecondaryBrush', acc: 'AccentBrush', nav: 'NavSelectedBrush', ok: 'OkBrush', warn: 'WarnBrush', track: 'ProgressTrackBrush', fill: 'ProgressFillBrush' };
+  for (const k in map) s.setProperty('--' + k, v[map[k]]); }
+const OLD = [
+  ['Vexrin-Setup-1.6.3.exe', 'github.com', 'Completed', 'ok', 'Programs', '93.6 MB', '93.6 MB', 1, '', ''],
+  ['blender-4.3.0-windows-x64.msi', 'download.blender.org', 'Completed', 'ok', 'Programs', '331 MB', '331 MB', 1, '', ''],
+  ['Lecture 07 - Recursion.pdf', 'drive.usercontent.google.com', 'Completed', 'ok', 'Documents', '4.2 MB', '4.2 MB', 1, '', ''],
+  ['vacation-photos.zip', 'dropbox.com', 'Completed', 'ok', 'Archives', '1.4 GB', '1.4 GB', 1, '', ''],
+  ['podcast-ep-112.mp3', 'feeds.example.fm', 'Completed', 'ok', 'Music', '58.1 MB', '58.1 MB', 1, '', ''],
+  ['node-v22.11.0-x64.msi', 'nodejs.org', 'Completed', 'ok', 'Programs', '27.9 MB', '27.9 MB', 1, '', ''],
+  ['driver-update-551.86.exe', 'nvidia.com', 'Completed', 'ok', 'Programs', '668 MB', '668 MB', 1, '', ''],
+];
+function table(rows, newCount) {
+  const h = '<div class="row h"><span>Name</span><span>Status</span><span>Type</span><span>Queue</span><span>Size</span><span>Done</span><span>Progress</span><span>Speed</span><span>Left</span></div>';
+  $('table').innerHTML = h + rows.map((r, i) => `<div class="row${i < newCount ? ' new' : ''}" ${i === 0 ? 'id="row0"' : ''}><span class="nm"><b>${r[0]}</b><i>${r[1]}</i></span><span class="${r[3]}">${r[2]}</span><span>${r[4]}</span><span>Main</span><span>${r[5]}</span><span>${r[6]}</span><span class="pg"><i><b style="width:${r[7] * 100}%"></b></i><em>${Math.floor(r[7] * 100)}%</em></span><span>${r[8]}</span><span>${r[9]}</span></div>`).join('');
+}
+// camera: put window point (fx,fy) at screen (cx,cy) with zoom z (z=1 shows the whole window)
+const BASE = 1000 / 1163;
+function camera(fx, fy, z, cx = 540, cy = 900) { const s = BASE * z; $('stage').style.transform = `translate(${cx - fx * s}px, ${cy - fy * s}px) scale(${s})`; }
+function camPath(t, keys) { // keys: [time, fx, fy, z]
+  let i = 0; while (i < keys.length - 1 && keys[i + 1][0] <= t) i++;
+  if (i === keys.length - 1 || t <= keys[0][0]) { const k = keys[t <= keys[0][0] ? 0 : i]; return camera(k[1], k[2], k[3]); }
+  const a = keys[i], b = keys[i + 1], p = inout(prog(t, a[0], b[0]));
+  camera(lerp(a[1], b[1], p), lerp(a[2], b[2], p), lerp(a[3], b[3], p));
+}
+const FULL = [581, 344, 1];
+const ROW0 = [470, 247, 3.0];   // first data row, name side
+const ROWR = [760, 247, 2.8];   // first data row, progress side
+const PASTE = [470, 121, 2.6];
+const fmtGB = (g) => g >= 1 ? g.toFixed(1) + ' GB' : Math.round(g * 1024) + ' MB';
+
+function toast(t, a, b, html, good) { const el = $('toast');
+  if (t >= a && t < b) { if (el.dataset.k !== html) { el.innerHTML = html; el.dataset.k = html; } el.className = 'toast' + (good ? ' good' : '');
+    const p = back(prog(t, a, a + .3)); el.style.opacity = prog(t, a, a + .15) * (1 - prog(t, b - .2, b)); el.style.transform = `translateX(-50%) translateY(${(1 - p) * 60}px)`; return true; }
+  return false; }
+const WIFI_OFF = '<svg width="44" height="44" viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="12" cy="19" r="1.6" fill="#fff"/><path d="M3 3l18 18" stroke="#ff6b5e" stroke-width="2.6" stroke-linecap="round"/></svg>No internet';
+const WIFI_ON = '<svg width="44" height="44" viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="12" cy="19" r="1.6" fill="#fff"/></svg>Back online';
+
+function render(t) {
+  const scene = CUTS.find(([, a, b]) => t >= a && t < b) || CUTS[CUTS.length - 1];
+  const id = scene[0];
+  for (const s of ['s1', 's2', 's3', 's5', 'app', 's6', 's7']) $(s).style.display = 'none';
+  show($('s6name'), false); $('keys').style.opacity = 0; $('toast').style.opacity = 0;
+  PATH = []; CLICKS = []; HIDE = [];
+  caption(t);
+
+  // ===== S1: browser download fails, Retry starts at 0 =====
+  if (id === 's1') {
+    const retryAt = () => { const r = $('s1retry').getBoundingClientRect(); if (r.width) window._retry = [r.left + r.width * .35, r.top + r.height * .6]; return window._retry || [690, 1180]; };
+    $('s1').style.display = 'block';
+    const failed = t >= 1.8, retried = t >= 3.95;
+    const g = retried ? 0 : Math.min(5.63, 5.52 + t * .06);
+    $('s1stat').textContent = retried ? '0 B of 5.8 GB, 3 hours left' : failed ? 'Failed - Network error' : `${g.toFixed(1)} GB of 5.8 GB, ${Math.max(6, Math.round(10 - t * 1.4))} secs left`;
+    $('s1stat').style.color = failed && !retried ? '#d93025' : '#666';
+    $('s1stat').style.fontWeight = failed && !retried ? 650 : 400;
+    show($('s1bar'), !failed || retried); $('s1fill').style.width = (retried ? .3 : g / 5.8 * 100) + '%';
+    show($('s1retry'), failed && !retried);
+    const shake = failed && t < 2.2 ? Math.sin((t - 1.8) * 75) * 12 * (1 - prog(t, 1.8, 2.2)) : 0;
+    $('s1pop').style.transform = `translateX(${shake}px)`;
+    // camera punch on "0 B"
+    const z = 1.32 + .14 * out(prog(t, 4.0, 4.35)) + .06 * prog(t, 4.35, 6.4);
+    const whip = inout(prog(t, 6.15, 6.5));
+    $('s1cam').style.transform = `translateX(${-whip * 1200}px) scale(${z})`;
+    $('s1cam').style.filter = whip > 0 ? `blur(${whip * 14}px)` : '';
+    PATH = [[0, [640, 1330]], [1.2, [700, 1240]], [3.0, [690, 1180]], [3.55, retryAt], [6.5, retryAt]];
+    CLICKS = [3.75];
+  }
+
+  // ===== S2: punch words =====
+  if (id === 's2') {
+    $('s2').style.display = 'block';
+    const s = t - 6.5;
+    const words = ['Not', 'anymore.'];
+    const wi = Math.floor(s / .5);
+    show($('s2word'), wi < 2); show($('s2logo'), wi >= 2);
+    if (wi < 2) { $('s2word').textContent = words[wi]; const p = out(prog(s - wi * .5, 0, .18)); $('s2word').style.transform = `scale(${1.5 - .5 * p})`; $('s2word').style.opacity = p; }
+    else { const p = back(prog(s, 1.0, 1.35)); $('s2logo').style.transform = `scale(${.6 + .4 * p})`; $('s2logo').style.opacity = prog(s, 1.0, 1.12); }
+    $('s2').style.background = wi % 2 ? '#1b1a21' : '#6644d6';
+    if (wi >= 2) $('s2').style.background = '#6644d6';
+  }
+
+  // ===== S3a: the page button, drag, click =====
+  if (id === 's3') {
+    $('s3').style.display = 'block';
+    const s = t;
+    const g = $('getbtn').getBoundingClientRect();
+    const home = [g.left + 40, g.top - 100], moved = [g.left + 60, g.bottom + 110];
+    const dp = inout(prog(s, 11.05, 11.95));
+    const bx = lerp(home[0], moved[0], dp), by = lerp(home[1], moved[1], dp);
+    const b = $('s3btn');
+    const appear = back(prog(s, 9.45, 9.75));
+    b.style.left = bx + 'px'; b.style.top = by + 'px';
+    b.style.opacity = prog(s, 9.45, 9.55);
+    const lift = s >= 11.0 && s < 12.05 ? 1.06 : 1;
+    b.style.transform = `scale(${(.6 + .4 * appear) * lift})`;
+    b.style.boxShadow = lift > 1 ? '0 16px 36px rgba(0,0,0,.4)' : '';
+    const sent = s >= 12.95, sending = s >= 12.7;
+    b.textContent = sent ? 'Sent to Vexrin' : sending ? 'Sending...' : 'Download with Vexrin';
+    b.className = 'vxbtn' + (sent ? ' ok' : '');
+    $('s3').style.opacity = 1 - prog(s, 13.3, 13.5);
+    const grab = () => [b.getBoundingClientRect().left + 120, b.getBoundingClientRect().top + 34];
+    PATH = [[8.5, [860, 1560]], [9.3, at('getbtn', .55, .6)], [10.4, at('getbtn', .6, .55)], [10.9, grab], [11.05, grab], [11.95, grab], [12.4, grab], [13.5, grab]];
+    CLICKS = [11.0, 12.6];
+  }
+
+  // ===== App scenes =====
+  if (id.startsWith('app')) {
+    $('app').style.display = 'block';
+    theme('VexrinLight');
+    show($('torDlg'), false); show($('vidDlg'), false); show($('dim'), false);
+    $('paste').textContent = 'Paste a download, YouTube or magnet link'; $('paste').className = 'paste';
+    $('stage').style.opacity = 1;
+  }
+
+  if (id === 'app3') {
+    const s = t;
+    const enter = out(prog(s, 13.5, 14.0));
+    // progress: fast fill to 97%, stall while offline, then finish
+    let p;
+    if (s < 16.0) p = .02 + .95 * inout(prog(s, 14.0, 16.0));
+    else if (s < 17.8) p = .97;
+    else p = lerp(.97, 1, prog(s, 17.9, 19.15));
+    const off = s >= 16.0 && s < 17.8, done = s >= 19.2;
+    const st = done ? ['Completed', 'ok'] : off ? ['Retrying', 'warn'] : ['Downloading', 'dl'];
+    const row = ['ubuntu-24.04.1-desktop-amd64.iso', 'releases.ubuntu.com', st[0], st[1], 'Other', '5.8 GB', fmtGB(5.8 * p), Math.min(p, .999) + (done ? .001 : 0), done ? '' : off ? '0 B/s' : '9.8 MB/s', done ? '' : off ? '' : Math.max(1, Math.round((1 - p) * 600)) + ' s'];
+    table([row, ...OLD], 1);
+    $('footl').textContent = done ? '0 downloading' : '1 downloading';
+    camPath(s, [[13.5, ...FULL], [14.2, ...FULL], [14.9, ...ROW0], [15.3, ...ROW0], [16.0, ...ROWR], [19.0, ...ROWR], [19.5, ...ROW0], [20.2, ...ROW0], [20.9, ...FULL]]);
+    $('stage').style.transform += ` translateY(${(1 - enter) * 500}px)`;
+    $('stage').style.opacity = enter;
+    toast(t, 16.0, 17.75, WIFI_OFF) || toast(t, 17.8, 19.0, WIFI_ON, true);
+    if (done) { const pop = back(prog(s, 19.2, 19.5)); const el = document.querySelector('#row0 .ok'); if (el) { el.style.display = 'inline-block'; el.style.transform = `scale(${.6 + .4 * pop})`; el.style.fontWeight = 650; } }
+    HIDE = [[13.5, 21]];
+  }
+
+  if (id === 'app4') {
+    const s = t;
+    const typed = s >= 22.2, added = s >= 26.6;
+    const paste = $('paste');
+    paste.className = 'paste' + (s >= 21.65 && s < 23.1 ? ' focus' : '') + (typed && s < 23.1 ? ' typed' : '');
+    const mag = 'magnet:?xt=urn:btih:dd8255ecdc7ca55fb0bbf81323d87062db1f6d1c&dn=Big+Buck+Bunny';
+    if (typed && s < 23.1) paste.textContent = mag.slice(0, Math.floor(mag.length * prog(s, 22.2, 22.45)));
+    $('keys').style.opacity = s >= 21.95 && s < 22.6 ? 1 : 0;
+    $('keys').style.transform = `scale(${s >= 21.95 && s < 22.6 ? .9 + .1 * back(prog(s, 21.95, 22.15)) : 1})`;
+    const dlgOn = s >= 23.3 && s < 26.6;
+    show($('torDlg'), dlgOn); show($('dim'), dlgOn);
+    const poster = s < 24.85;
+    const files = [['Big Buck Bunny.mp4', '263 MB', true], ['Big Buck Bunny.en.srt', '140 B', true], ['poster.jpg', '304 KB', poster]];
+    $('torFiles').innerHTML = files.map(([n, z, on]) => `<div class="file"><i class="cb${on ? ' on' : ''}" ${n === 'poster.jpg' ? 'id="cbPoster"' : ''}>${on ? '✓' : ''}</i>${n}<span>${z}</span></div>`).join('');
+    $('torSum').textContent = poster ? '3 files, 264 MB' : '2 of 3 files, 263 MB';
+    if (dlgOn) { const p = back(prog(s, 23.3, 23.6)); $('torDlg').style.transform = `scale(${.85 + .15 * p})`; $('torDlg').style.opacity = prog(s, 23.3, 23.4); }
+    const p = added ? clamp(prog(s, 27.0, 31.0)) : 0;
+    const seeding = s >= 31.0;
+    const tor = ['Big Buck Bunny', `BitTorrent, ${seeding ? 31 : Math.round(8 + p * 20)} peers`, seeding ? 'Seeding (ratio 0.02)' : 'Downloading', seeding ? 'ok' : 'dl', 'Video', '263 MB', fmtGB(.257 * p), p, seeding ? '' : '4.6 MB/s', seeding ? '' : Math.max(1, Math.round((1 - p) * 57)) + ' s'];
+    const base = ['ubuntu-24.04.1-desktop-amd64.iso', 'releases.ubuntu.com', 'Completed', 'ok', 'Other', '5.8 GB', '5.8 GB', 1, '', ''];
+    table(added ? [tor, base, ...OLD] : [base, ...OLD], added ? 1 : 0);
+    const DLG = [580, 245, 2.2];
+    camPath(s, [[21, ...FULL], [21.5, ...PASTE], [23.1, ...PASTE], [23.4, ...DLG], [26.4, ...DLG], [26.9, ...ROW0], [27.6, ...ROW0], [28.4, ...ROWR], [31.4, ...ROWR], [32, ...FULL]]);
+    PATH = [[21, [700, 1500]], [21.55, at('paste', .3, .5)], [22.5, at('paste', .3, .5)], [22.95, at('addbtn')], [23.4, at('addbtn')], [24.6, at('cbPoster')], [25.4, at('cbPoster')], [26.2, at('torOk')], [26.6, at('torOk')]];
+    CLICKS = [21.65, 23.0, 24.8, 26.35];
+    HIDE = [[26.6, 32]];
+  }
+
+  // ===== S5a: video page button =====
+  if (id === 's5') {
+    $('s5').style.display = 'block';
+    const s = t;
+    const pr = $('player').getBoundingClientRect();
+    const b = $('s5btn');
+    const appear = back(prog(s, 32.75, 33.05));
+    b.style.left = (pr.left + 24) + 'px'; b.style.top = (pr.top + 24) + 'px';
+    b.style.opacity = prog(s, 32.75, 32.85); b.style.transform = `scale(${.6 + .4 * appear})`;
+    const sent = s >= 34.15, sending = s >= 33.95;
+    b.textContent = sent ? 'Sent to Vexrin' : sending ? 'Sending...' : 'Download video with Vexrin';
+    b.className = 'vxbtn' + (sent ? ' ok' : '');
+    $('s5').style.opacity = out(prog(s, 32, 32.2)) * (1 - prog(s, 34.4, 34.6));
+    PATH = [[32, [820, 1560]], [32.6, at('player', .5, .55)], [33.3, at('player', .5, .55)], [33.7, at('s5btn', .45, .55)], [34.6, at('s5btn', .45, .55)]];
+    CLICKS = [33.85];
+  }
+
+  if (id === 'app5') {
+    const s = t;
+    const dlgOn = s < 38.1;
+    show($('vidDlg'), dlgOn); show($('dim'), dlgOn);
+    const open = s >= 35.7 && s < 37.05;
+    show($('comboList'), open);
+    $('opt1080').className = s >= 36.5 ? 'hi' : '';
+    $('comboTxt').textContent = s >= 37.05 ? '1080p video' : 'Best quality (video + audio)';
+    if (dlgOn) { const p = back(prog(s, 34.6, 34.9)); $('vidDlg').style.transform = `scale(${.85 + .15 * p})`; $('vidDlg').style.opacity = prog(s, 34.6, 34.7); }
+    const added = s >= 38.1;
+    const p = added ? clamp(prog(s, 38.4, 41.0)) : 0, done = s >= 41.0;
+    const vid = ['Sintel, Blender open movie (4K)', 'youtube.com', done ? 'Completed' : 'Downloading', done ? 'ok' : 'dl', 'Video', '734 MB', fmtGB(.717 * p), p, done ? '' : '12.1 MB/s', done ? '' : Math.max(1, Math.round((1 - p) * 60)) + ' s'];
+    const tor = ['Big Buck Bunny', 'BitTorrent, 31 peers', 'Seeding (ratio 0.04)', 'ok', 'Video', '263 MB', '263 MB', 1, '', ''];
+    const base = ['ubuntu-24.04.1-desktop-amd64.iso', 'releases.ubuntu.com', 'Completed', 'ok', 'Other', '5.8 GB', '5.8 GB', 1, '', ''];
+    table(added ? [vid, tor, base, ...OLD] : [tor, base, ...OLD], added ? 1 : 0);
+    if (done) { const pop = back(prog(s, 41.0, 41.3)); const el = document.querySelector('#row0 .ok'); if (el) { el.style.display = 'inline-block'; el.style.transform = `scale(${.6 + .4 * pop})`; el.style.fontWeight = 650; } }
+    const DLG = [580, 235, 2.2];
+    $('app').style.opacity = out(prog(s, 34.6, 34.8));
+    camPath(s, [[34.6, ...DLG], [38.0, ...DLG], [38.5, ...ROW0], [39.1, ...ROW0], [39.8, ...ROWR], [42, ...ROWR]]);
+    PATH = [[34.6, [600, 1500]], [35.5, at('combo', .5, .5)], [36.0, at('combo', .5, .5)], [36.6, at('opt1080', .3, .5)], [37.2, at('opt1080', .3, .5)], [37.7, at('vidOk')], [38.1, at('vidOk')]];
+    CLICKS = [35.65, 37.0, 37.85];
+    HIDE = [[38.1, 42]];
+  } else $('app').style.opacity = 1;
+
+  // ===== S6: themes on the beat, then word hits =====
+  if (id === 's6t') {
+    $('app').style.display = 'block';
+    show($('torDlg'), false); show($('vidDlg'), false); show($('dim'), false);
+    const s = t - 42;
+    const i = Math.min(THEME_ORDER.length - 1, Math.floor(s / .5));
+    const th = THEME_ORDER[i];
+    theme(th);
+    $('app').style.background = THEMES[th].BackgroundBrush;
+    const vid = ['Sintel, Blender open movie (4K)', 'youtube.com', 'Completed', 'ok', 'Video', '734 MB', '734 MB', 1, '', ''];
+    const tor = ['Big Buck Bunny', 'BitTorrent, 31 peers', 'Seeding (ratio 0.05)', 'ok', 'Video', '263 MB', '263 MB', 1, '', ''];
+    const base = ['ubuntu-24.04.1-desktop-amd64.iso', 'releases.ubuntu.com', 'Completed', 'ok', 'Other', '5.8 GB', '5.8 GB', 1, '', ''];
+    table([vid, tor, base, ...OLD], 0);
+    const punch = 1 + .04 * (1 - out(prog(s - i * .5, 0, .2)));
+    camera(581, 344, 1.0 * punch);
+    show($('s6name'), true); $('s6name').textContent = THEME_NAMES[th];
+    $('s6name').style.color = THEMES[th].TextBrush;
+    $('app').style.opacity = 1 - prog(s, 3.85, 4);
+  }
+  if (id === 's6w') {
+    $('s6').style.display = 'block';
+    const s = t - 46;
+    const W = ['Queues', 'and schedules.', 'Chrome.', 'Edge.', 'Brave.', 'Shuts down', 'when it\'s done.', ''];
+    const i = Math.min(W.length - 1, Math.floor(s / .5));
+    const w = $('s6word'); show(w, true);
+    w.textContent = W[i];
+    const p = out(prog(s - i * .5, 0, .16));
+    w.style.transform = `scale(${1.35 - .35 * p})`; w.style.opacity = p;
+    $('s6').style.background = ['#17161C', '#6644D6'][i % 2];
+    if (i === W.length - 1) $('s6').style.background = '#fff';
+  }
+
+  // ===== S7: CTA on the beat =====
+  if (id === 's7') {
+    $('s7').style.display = 'block';
+    const s = t - 50;
+    const pop = (el, a) => { const p = back(prog(s, a, a + .3)); el.style.opacity = prog(s, a, a + .1); el.style.transform = `scale(${.7 + .3 * p})`; el.style.transformOrigin = '0 50%'; };
+    pop($('s7brand'), 0); pop($('s7h'), .5); pop($('s7sub'), 1.0); pop($('s7url'), 2.0); pop($('s7bio'), 2.5);
+    const bp = back(prog(s, 1.5, 1.8));
+    const beat = s > 2 ? .035 * Math.pow(1 - ((s - 2) % .5) / .5, 3) : 0;
+    $('s7btn').style.opacity = prog(s, 1.5, 1.6); $('s7btn').style.transform = `scale(${.7 + .3 * bp + beat})`;
+  }
+
+  cursor(t);
+}
+window.render = render;
+window.CUTS = CUTS;
+render(0);
+</script></body></html>
