@@ -37,13 +37,13 @@ public sealed class LicenseService
     /// <summary>The verification key built into this version (public by nature; the license generator checks its private key against it).</summary>
     public const string PublicKeyPem = """
 -----BEGIN PUBLIC KEY-----
-MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArGNsq9zAtJ1AkLb6spru
-1ZCbNDSV63XsqX8F1igtxZy3dbH+xiE6/BvDvrZKPQy+k1ML3s5nV8RnylDBzuAb
-7ixc21WFDXDirCNdGxkvD0yIUqEr7znlBjnpff12qyNDcEwmzJFsGquRdEgWXMlM
-jp0ICez1qI3kTSbBqk0qRVyc9cBaJdSyFb78TX7egUrv1QXA1V0bNZ3AvZueCSPb
-Zx+xm5xvblCEvdqYnehr9BSzQVhRA8gUK5UQQ2BjY/ACMcEyfbeLAKLlbM+FUISH
-nWA7+KkQr3bN6l0DezQ/1eMLQNho1kG9GiqK4rGHKoqXBsCIxbGEj9ZArMqC9SNr
-iwIDAQAB
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqghrPzHsv73LN2izmrOA
+LJZ2ZSO1mLICDSN1ViDeU8bCBHNnfPyR4Wi3bpdLKobQG3/ks1ITWtZon9/JnZq4
+7UlpHZYOcHGLfF80IgUQnmc4U69ZPGmocQc2MgDBd2FvUIVFfMcs/sa3MLAWuUgK
+CqguDtQoNJHJCe/5cTiEHGQAYYGYvemQST6+YHgffNPEVPR1iSrbMJTrgfajJeRb
+lbs+PyABbnTRnLA/LhMwv0FAnltkRCGKmKNY+DHRqyXzOdOvtNxYxoRyrr4P5Vfq
+Wrt8aoz7F7PyGcT+UyQb7P3BMzXTLoQYc0E8meCE4VocXUrZCqBVDUBMUsEIjceR
+YwIDAQAB
 -----END PUBLIC KEY-----
 """;
 
