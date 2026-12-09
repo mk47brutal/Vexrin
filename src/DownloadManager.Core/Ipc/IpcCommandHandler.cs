@@ -11,7 +11,6 @@ public sealed class IpcCommandHandler
 {
     private readonly DownloadManagerService _manager;
     private readonly DownloadManagerOptions _options;
-    private readonly LicenseService? _license;
     private readonly Func<string, Task>? _openFolder;
     private readonly string _appVersion;
     private readonly ILogger _log;
@@ -23,7 +22,6 @@ public sealed class IpcCommandHandler
         DownloadManagerOptions options,
         Func<string, Task>? openFolder = null,
         string? appVersion = null,
-        LicenseService? license = null,
         ILogger? logger = null,
         Func<ProbeMediaRequest, CancellationToken, Task<MediaProbeResult>>? probeMedia = null,
         Func<AddTorrentRequest, CancellationToken, Task<TorrentRequestResult>>? addTorrent = null)
@@ -34,7 +32,6 @@ public sealed class IpcCommandHandler
         _options = options;
         _openFolder = openFolder;
         _appVersion = appVersion ?? typeof(IpcCommandHandler).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
-        _license = license;
         _log = logger ?? NullLogger.Instance;
     }
 
@@ -46,10 +43,6 @@ public sealed class IpcCommandHandler
         try
         {
             return (await DispatchAsync(request, ct).ConfigureAwait(false)).ToBytes();
-        }
-        catch (LicenseRequiredException ex)
-        {
-            return IpcResponse.Fail(request.Id, "license_required", ex.Message).ToBytes();
         }
         catch (KeyNotFoundException)
         {
@@ -85,8 +78,7 @@ public sealed class IpcCommandHandler
                     completed = items.Count(i => i.Status == DownloadStatus.Completed),
                     total = items.Count,
                     bytesPerSecond = (long)items.Where(i => i.Status == DownloadStatus.Downloading).Sum(i => i.BytesPerSecond),
-                    license = _license?.Current.Message ?? "Licensed",
-                    canDownload = _license?.Current.CanDownload ?? true,
+                    canDownload = true,
                 });
             }
 

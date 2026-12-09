@@ -273,11 +273,6 @@ internal sealed class AddTorrentWindow : Window
             if (existing) MessageBox.Show(this, $"This torrent is already in your list as \"{item.FileName}\".", "Vexrin");
             Close();
         }
-        catch (LicenseRequiredException)
-        {
-            Close();
-            App.MainWin?.OpenLicenseWindow();
-        }
         catch (Exception ex)
         {
             _error.Show(ex.Message);

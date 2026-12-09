@@ -26,7 +26,7 @@ check(manifest.version === expected, `extension manifest version ${manifest.vers
 check(/#define AppVersion "([^"]+)"/.exec(read('installer/Fetchly.iss'))?.[1] === expected, 'installer default AppVersion is not ' + expected);
 check(new RegExp(`^## ${expected.replace('.', '\\.')}\\b`, 'm').test(read('CHANGELOG.md').split('\n').filter((l) => l.startsWith('## '))[0] ?? ''), `CHANGELOG top entry is not ${expected}`);
 
-check(/<ReleaseDate[^>]*>\d{4}-\d{2}-\d{2}<\/ReleaseDate>/.test(read('Directory.Build.props')), 'Directory.Build.props needs <ReleaseDate>yyyy-MM-dd</ReleaseDate> (used by the license updates window)');
+check(/<ReleaseDate[^>]*>\d{4}-\d{2}-\d{2}<\/ReleaseDate>/.test(read('Directory.Build.props')), 'Directory.Build.props needs <ReleaseDate>yyyy-MM-dd</ReleaseDate> (the release date of this build)');
 
 // ---- website: version in the structured data, and every download button connected to the latest release
 const site = read('docs/index.html');

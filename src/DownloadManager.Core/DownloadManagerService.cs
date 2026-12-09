@@ -27,7 +27,6 @@ public sealed class DownloadManagerService : IAsyncDisposable
     private readonly IDownloadEngine _engine;
     private readonly DownloadManagerOptions _options;
     private readonly ILogger _log;
-    private readonly LicenseService? _license;
     private readonly ConcurrentDictionary<Guid, DownloadItem> _items = new();
     private readonly ConcurrentDictionary<Guid, RunningDownload> _running = new();
     private readonly ConcurrentDictionary<string, QueueInfo> _queues = new(StringComparer.OrdinalIgnoreCase);
@@ -62,14 +61,12 @@ public sealed class DownloadManagerService : IAsyncDisposable
         IDownloadRepository repo,
         IDownloadEngine engine,
         DownloadManagerOptions options,
-        ILogger<DownloadManagerService>? logger = null,
-        LicenseService? license = null)
+        ILogger<DownloadManagerService>? logger = null)
     {
         _repo = repo;
         _engine = engine;
         _options = options;
         _log = (ILogger?)logger ?? NullLogger.Instance;
-        _license = license;
     }
 
     public IReadOnlyList<DownloadItem> Items => _items.Values.OrderBy(i => i.CreatedAt).ToList();
@@ -198,7 +195,6 @@ public sealed class DownloadManagerService : IAsyncDisposable
         string? browserUserAgent = null,
         string? browserMime = null)
     {
-        _license?.EnsureCanDownload();
 
         if (!UrlValidator.TryParse(url, out var uri, out var error))
             throw new ArgumentException(error, nameof(url));
@@ -272,7 +268,6 @@ public sealed class DownloadManagerService : IAsyncDisposable
         bool startNow = true,
         CancellationToken ct = default)
     {
-        _license?.EnsureCanDownload();
         if (_torrents is null) throw new InvalidOperationException("Torrent downloads are not available.");
         if (preview is null && magnet is null) throw new ArgumentException("A torrent or a magnet link is required.");
 

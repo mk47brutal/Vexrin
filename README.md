@@ -18,7 +18,7 @@ Multi-connection downloads, pause and resume, torrents and magnet links, video d
 <a href="CHANGELOG.md">What's new</a>
 </p>
 
-> **Vexrin** was previously called **Fetchly**. Old Fetchly license keys keep working, and some internal names (the solution file, the native messaging host ID `com.fetchly.nativehost`) still use the old name.
+> **Vexrin** was previously called **Fetchly**. Some internal names (the solution file, the native messaging host ID `com.fetchly.nativehost`) still use the old name.
 
 <p align="center"><img src="docs/screenshots/main.png" width="820" alt="The Vexrin window: download list with finished downloads, a seeding torrent and a video downloading (Vexrin Light theme)" /></p>
 
@@ -26,7 +26,7 @@ Multi-connection downloads, pause and resume, torrents and magnet links, video d
 
 Vexrin is for people who download big files and want more control than the browser's download bar: it splits files over several connections when the server allows it, continues after a dropped connection or a restart, takes over downloads from your browser, and also handles torrents and video.
 
-**Free for 40 days** with every feature, then a license key. No account, no tracking: your downloads, settings and history stay on your PC.
+**Free**, with every feature: no trial, no license key, no account, no tracking: your downloads, settings and history stay on your PC.
 
 ## Features
 

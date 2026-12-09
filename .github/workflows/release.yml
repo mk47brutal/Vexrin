@@ -38,7 +38,7 @@ jobs:
       - name: Release date from the tagged commit
         shell: pwsh
         run: |
-          # Licenses with a free-updates window compare against this date (see docs/LICENSING.md).
+          # The build's release date, stamped into the assemblies.
           $date = git log -1 --format=%cs
           "ReleaseDate=$date" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           Write-Host "Release date: $date"

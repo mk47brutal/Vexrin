@@ -129,7 +129,8 @@ export function describeError(error) {
     case 'host_not_installed': return 'Native host not installed. Reinstall Vexrin (or run register-native-host.ps1), then restart the browser.';
     case 'host_not_allowed': return 'This extension is not allowed by the native host. Reinstall Vexrin or run scripts\\register-native-host.ps1.';
     case 'app_unavailable': return 'The Vexrin app is not running.';
-    case 'license_required': return error?.message ?? 'Your Vexrin trial has ended. Open Vexrin and activate a license.';
+    // Only Vexrin 1.6 and older send this; from 1.7 Vexrin is free with no trial.
+    case 'license_required': return 'This Vexrin version has an expired trial. Update to the latest Vexrin: it is free, with no trial.';
     case 'timeout': return 'Vexrin did not respond in time.';
     case 'tools_installing': return error?.message ?? 'Vexrin is setting up its video tools. Try again in a minute.';
     default: return error?.message ?? 'Something went wrong.';

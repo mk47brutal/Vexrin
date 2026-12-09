@@ -20,7 +20,6 @@ public partial class App : Application
     public static AppSettingsStore Settings { get; private set; } = null!;
     public static ToolManager Tools { get; private set; } = null!;
     internal static UpdateService Updates { get; private set; } = null!;
-    public static LicenseService License { get; private set; } = null!;
     public static TorrentEngine Torrents { get; private set; } = null!;
     private static HttpClient _http = null!;
     internal static HttpClient Http => _http;
@@ -68,7 +67,7 @@ public partial class App : Application
         try
         {
             Directory.CreateDirectory(DataDir);
-            License = new LicenseService(DataDir);
+            LegacyLicenseCleanup.Run(DataDir);
             var repo = new SqliteDownloadRepository(Path.Combine(DataDir, "vexrin.sqlite"));
             var engineOptions = new EngineOptions();
             var limiter = new SpeedLimiter();
@@ -85,7 +84,7 @@ public partial class App : Application
             var torrentOptions = new TorrentOptions();
             Torrents = new TorrentEngine(DataDir, torrentOptions);
             var engine = new RoutingDownloadEngine(new HttpDownloadEngine(http, engineOptions, limiter), mediaEngine, Torrents);
-            Manager = new DownloadManagerService(repo, engine, managerOptions, license: License) { Torrents = Torrents };
+            Manager = new DownloadManagerService(repo, engine, managerOptions) { Torrents = Torrents };
 
             // Settings must be applied before downloads resume, so the first transfers already use them.
             await repo.InitializeAsync();
@@ -101,7 +100,7 @@ public partial class App : Application
             _scheduler.Start();
 
             // Browser integration: the native host talks to this pipe (current user only).
-            var handler = new IpcCommandHandler(Manager, managerOptions, OpenFolderAsync, license: License,
+            var handler = new IpcCommandHandler(Manager, managerOptions, OpenFolderAsync,
                 probeMedia: (probe, ct) => mediaEngine.ProbeAsync(
                     probe.Url.AbsoluteUri, probe.CookieHeader, probe.UserAgent, probe.Referrer, ct),
                 addTorrent: HandleTorrentRequestAsync);
@@ -118,8 +117,6 @@ public partial class App : Application
 
             var window = new MainWindow();
             MainWin = window;
-            if (!License.Current.CanDownload)
-                await window.Dispatcher.InvokeAsync(window.OpenLicenseWindow);
             Tray = new TrayService(ShowMainWindow, ExitApp);
 
             var startHidden = e.Args.Contains("--minimized");
