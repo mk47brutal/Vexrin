@@ -19,7 +19,7 @@
         </Grid.RowDefinitions>
 
         <StackPanel>
-            <TextBlock Text="FETCHLY BROWSER EXTENSION" Style="{StaticResource SectionLabel}" />
+            <TextBlock Text="VEXRIN BROWSER EXTENSION" Style="{StaticResource SectionLabel}" />
             <TextBlock x:Name="TitleText" Text="Set up Vexrin in your browser" Style="{StaticResource TitleText}" Margin="0,7,0,0"/>
             <TextBlock x:Name="HintText" Text="Vexrin has opened the extension folder and your browser's extension page." 
                        Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,6,0,0"/>
