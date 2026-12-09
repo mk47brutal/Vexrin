@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.3 — Movable page button, torrents from the browser
+- The **Download with Vexrin** button over videos and images can be dragged. Its spot is remembered for each site (for example bottom left on every YouTube video). A plain click still downloads. **Reset button positions** in the extension settings puts it back.
+- Fixed: downloading a .torrent file in the browser did not open it in Vexrin. The file usually finishes before the browser knows its name, and finished downloads were ignored. A .torrent that finished in the last few minutes is now handed over too (Vexrin fetches it again with the browser's cookies; the browser's copy stays in Downloads).
+- Fixed: the sidebar license card cut off "Licensed"; it now reads LICENSE / Active when licensed.
+- Fixed: the extension setup window still said "Fetchly".
+
 ## 1.6.2 — Themes
 - Five themes under **Options > Appearance > Theme**: **Vexrin Dark** (default), **Vexrin Light**, **Midnight** (cool near-black, flat, no row lines), **Classic** (neutral grays, grid lines, striped rows, traditional progress bars) and **Terminal** (amber accent, monospace numbers). Picking one switches the whole app at once; Save keeps it, Cancel goes back. The chosen theme is restored at the next start.
 - Every window follows the theme, including the torrent windows. Status colors keep their meaning in every theme (downloading, completed, paused, failed).

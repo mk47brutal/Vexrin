@@ -34,4 +34,13 @@ async function save() {
 }
 
 $('save').addEventListener('click', save);
+
+// The page button can be dragged; its spot is stored per site (content/overlay.js). This puts it back top right.
+$('resetButtonPositions').addEventListener('click', async (e) => {
+  e.preventDefault();
+  await chrome.storage.local.remove('buttonPositions');
+  const status = $('status');
+  status.textContent = 'Button positions reset. Reload open pages to see it.';
+  status.style.color = 'var(--ok)';
+});
 load();
