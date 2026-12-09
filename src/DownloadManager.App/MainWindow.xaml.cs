@@ -135,8 +135,6 @@ public partial class MainWindow : Window
         }
         Title = active.Count > 0 ? $"Vexrin - {DownloadRow.FormatBytes((long)speed)}/s" : "Vexrin";
 
-        UpdateTrialCard();
-
         var visible = _view?.Cast<object>().Count() ?? 0;
         ViewCount.Text = visible == 1 ? "1 item" : $"{visible} items";
         EmptyState.Visibility = visible == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -144,46 +142,6 @@ public partial class MainWindow : Window
         EmptyHint.Text = _rows.Count == 0
             ? "Paste a link above, or drop one onto this window."
             : "Try another view, file type or search.";
-    }
-
-    private void UpdateTrialCard()
-    {
-        if (ActualWidth < 980)
-        {
-            TrialCard.Visibility = Visibility.Collapsed;
-            return;
-        }
-
-        TrialCard.Visibility = Visibility.Visible;
-        var state = App.License.Current;
-
-        if (state.IsTrial && state.TrialEndsAt is not null)
-        {
-            var days = Math.Max(0, (state.TrialEndsAt.Value - DateTimeOffset.UtcNow).Days);
-            TrialHeading.Text = "TRIAL";
-            TrialDaysText.Text = $"{days} days left";
-            StreakText.Text = $"🔥 {state.TrialStreak} day{(state.TrialStreak == 1 ? "" : "s")} streak";
-            RewardText.Text = $"+{state.TrialBonusDays} bonus";
-            TrialHintText.Text = state.NextTrialRewardDays > 0
-                ? $"Next reward +{state.NextTrialRewardDays} days"
-                : "All streak rewards earned";
-        }
-        else if (state.IsLicensed)
-        {
-            TrialHeading.Text = "LICENSE";
-            TrialDaysText.Text = "Active";
-            StreakText.Text = "✓ Full access";
-            RewardText.Text = "";
-            TrialHintText.Text = "Click to manage license";
-        }
-        else
-        {
-            TrialHeading.Text = "TRIAL";
-            TrialDaysText.Text = "Expired";
-            StreakText.Text = "Trial ended";
-            RewardText.Text = "";
-            TrialHintText.Text = "Click to enter a license";
-        }
     }
 
     private static string Count(int n) => n > 0 ? n.ToString() : "";
@@ -288,14 +246,6 @@ public partial class MainWindow : Window
 
             storyboard.Begin();
         };
-    }
-
-    private void License_Click(object sender, RoutedEventArgs e) => OpenLicenseWindow();
-
-    internal void OpenLicenseWindow()
-    {
-        var dialog = new LicenseWindow { Owner = IsVisible ? this : null };
-        dialog.ShowDialog();
     }
 
     private async void Window_Drop(object sender, DragEventArgs e)
@@ -441,11 +391,6 @@ public partial class MainWindow : Window
                 else
                     await Manager.AddAsync(url, mediaFormat: VideoSites.IsVideoPage(url) ? mediaFormat : null);
             }
-            catch (LicenseRequiredException)
-            {
-                OpenLicenseWindow();
-                break;
-            }
             catch (Exception ex) { errors.Add($"{url}\n   {ex.Message}"); }
         }
 
@@ -491,11 +436,6 @@ public partial class MainWindow : Window
         foreach (var id in ids)
         {
             try { await Manager.AddAsync(VideoSites.CanonicalUrl(id), mediaFormat: mediaFormat); }
-            catch (LicenseRequiredException)
-            {
-                OpenLicenseWindow();
-                break;
-            }
             catch (Exception ex) { errors.Add($"{id}\n   {ex.Message}"); }
         }
     }

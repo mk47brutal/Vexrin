@@ -1,8 +1,10 @@
 # Changelog
 
-## 1.6.4 — New license signing key
-- Vexrin checks license keys against a new signing key (fingerprint A0691901). Keys issued with the previous key are no longer accepted; ask for a new key if yours stops working.
-- Nothing else changes: the trial, existing downloads and settings stay as they are.
+## 1.7.0 — Free, no trial
+- Vexrin is now free for everyone. The trial, the license keys and the check-in streak are gone: every feature works with no time limit and nothing to activate.
+- The sidebar trial card and the License window are removed.
+- On first start, 1.7.0 deletes what the trial left behind (`trial.dat`, the saved license key, the trial record under `HKCU\Software\Vexrin\Licensing` and `%ProgramData%\Vexrin\license-state.dat`).
+- Older Vexrin versions whose trial ended show a message in the browser extension asking to update.
 
 ## 1.6.3 — Movable page button, torrents from the browser
 - The **Download with Vexrin** button over videos and images can be dragged. Its spot is remembered for each site (for example bottom left on every YouTube video). A plain click still downloads. **Reset button positions** in the extension settings puts it back.
