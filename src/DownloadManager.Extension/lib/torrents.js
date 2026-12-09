@@ -4,6 +4,9 @@ import { isHttpUrl, isExcluded, browserFileName, parseContentDisposition } from 
 
 const TORRENT_MIME = new Set(['application/x-bittorrent', 'application/bittorrent']);
 
+/** A .torrent that already finished in the browser is still handed over if it started this recently. */
+export const RECENT_COMPLETE_MS = 5 * 60 * 1000;
+
 /** A magnet link with a BitTorrent info hash (v1 "btih" or v2 "btmh"). */
 export function isMagnetLink(value) {
   if (typeof value !== 'string' || value.length > 8192) return false;
@@ -22,11 +25,18 @@ function urlPathIsTorrent(url) {
  * Should this browser download open in Vexrin's torrent window instead of being saved as a file?
  * Returns { send: boolean, reason, url, referrer, fileName }.
  */
-export function evaluateTorrent(item, settings, responseHint = undefined) {
+export function evaluateTorrent(item, settings, responseHint = undefined, now = Date.now()) {
   if (!settings?.enabled) return { send: false, reason: 'integration-disabled' };
   if (!settings.torrents) return { send: false, reason: 'torrents-off' };
   if (!item || item.byExtensionId) return { send: false, reason: 'started-by-extension' };
-  if (item.state && item.state !== 'in_progress') return { send: false, reason: 'not-in-progress' };
+  // .torrent files are tiny: the browser usually finishes one before its name and type are even known, so a
+  // just-finished one counts too (Vexrin fetches it again with the browser's cookies; the browser copy stays).
+  if (item.state === 'complete') {
+    const started = Date.parse(item.startTime ?? '');
+    if (!Number.isFinite(started) || now - started > RECENT_COMPLETE_MS) return { send: false, reason: 'finished-long-ago' };
+  } else if (item.state && item.state !== 'in_progress') {
+    return { send: false, reason: 'not-in-progress' };
+  }
 
   const url = item.finalUrl || item.url || '';
   if (!isHttpUrl(url)) return { send: false, reason: 'unsupported-scheme' };

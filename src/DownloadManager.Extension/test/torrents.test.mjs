@@ -78,3 +78,38 @@ test('when Vexrin cannot be reached the .torrent download stays with the browser
   assert.equal(outcome, 'kept');
   assert.equal(log.some((e) => e[0] === 'cancel'), false);
 });
+
+test('a .torrent the browser already finished is still handed over when it is recent', () => {
+  const now = Date.parse('2026-12-09T08:00:00Z');
+  const base = { id: 9, url: 'https://tracker.example/download.php?id=5', filename: 'C:\\Users\\a\\Downloads\\ubuntu.torrent', state: 'complete' };
+  const recent = evaluateTorrent({ ...base, startTime: '2026-12-09T07:59:58Z' }, on(), undefined, now);
+  assert.equal(recent.send, true);
+  assert.equal(evaluateTorrent({ ...base, startTime: '2026-12-09T07:30:00Z' }, on(), undefined, now).send, false);
+  assert.equal(evaluateTorrent({ ...base, startTime: undefined }, on(), undefined, now).send, false);
+  assert.equal(evaluateTorrent({ ...base, state: 'interrupted', startTime: '2026-12-09T07:59:58Z' }, on(), undefined, now).send, false);
+  // Ordinary finished files are still left alone.
+  assert.equal(evaluateTorrent({ ...base, filename: 'C:\\Users\\a\\Downloads\\a.zip', startTime: '2026-12-09T07:59:58Z' }, on(), undefined, now).send, false);
+});
+
+test('a finished .torrent goes to Vexrin and the browser keeps its copy', async () => {
+  const log = [];
+  const interceptor = createInterceptor({
+    downloads: {
+      cancel: async (id) => log.push(['cancel', id]),
+      erase: async (q) => log.push(['erase', q.id]),
+      search: async ({ id }) => [{ id, state: 'complete' }],
+    },
+    loadSettings: async () => on(),
+    send: async (command, payload) => { log.push(['send', command, payload]); return { ok: true, data: { torrent: true } }; },
+    notify: () => {},
+    setTimer: () => 1,
+    clearTimer: () => {},
+  });
+  const outcome = await interceptor.intercept({
+    id: 5, state: 'complete', startTime: new Date().toISOString(),
+    url: 'https://tracker.example/download.php?id=5', filename: 'C:\\Users\\a\\Downloads\\ubuntu.torrent',
+  });
+  assert.equal(outcome, 'accepted');
+  assert.equal(log.find((e) => e[0] === 'send')?.[1], 'add_torrent');
+  assert.equal(log.some((e) => e[0] === 'cancel' || e[0] === 'erase'), false);
+});

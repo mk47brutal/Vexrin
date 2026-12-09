@@ -27,18 +27,49 @@
     button{all:initial;position:fixed;display:none;box-sizing:border-box;cursor:pointer;
       font:600 12px/1 "Segoe UI",system-ui,sans-serif;color:#fff;background:#2563eb;
       padding:8px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.35);
-      white-space:nowrap;user-select:none}
+      white-space:nowrap;user-select:none;touch-action:none}
     button:hover{background:#1d4ed8}
+    button[data-dragging]{cursor:grabbing;box-shadow:0 4px 14px rgba(0,0,0,.45)}
     button[data-state=ok]{background:#15803d}
     button[data-state=bad]{background:#b91c1c}`;
   const button = document.createElement('button');
   button.type = 'button';
   button.textContent = 'Download with Vexrin';
+  button.title = 'Click to download. Drag to move the button (remembered for this site).';
   root.append(style, button);
 
   let target = null;
   let hideTimer = 0;
   let overButton = false;
+
+  // ---- Where the button sits on a video or image: a spot relative to it, remembered per site ----
+  // x = 0 left edge ... 1 right edge, y = 0 top ... 1 bottom (inside an 8 px margin). Default: top right.
+  const POSITIONS_KEY = 'buttonPositions';
+  const MAX_SITES = 200;
+  const site = location.hostname;
+  let spot = { x: 1, y: 0 };
+  try {
+    chrome.storage.local.get(POSITIONS_KEY).then((r) => {
+      const saved = r && r[POSITIONS_KEY] && r[POSITIONS_KEY][site];
+      if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+        spot = { x: Math.min(1, Math.max(0, saved.x)), y: Math.min(1, Math.max(0, saved.y)) };
+        if (target) place();
+      }
+    }).catch(() => {});
+  } catch { /* storage unavailable: default spot */ }
+
+  function saveSpot() {
+    try {
+      chrome.storage.local.get(POSITIONS_KEY).then((r) => {
+        const all = Object.assign({}, r && r[POSITIONS_KEY]);
+        delete all[site];
+        all[site] = { x: Math.round(spot.x * 1000) / 1000, y: Math.round(spot.y * 1000) / 1000 };
+        const sites = Object.keys(all);
+        for (const old of sites.slice(0, Math.max(0, sites.length - MAX_SITES))) delete all[old];
+        return chrome.storage.local.set({ [POSITIONS_KEY]: all });
+      }).catch(() => {});
+    } catch { /* best effort */ }
+  }
 
   function mount() {
     const parent = document.fullscreenElement && document.fullscreenElement.tagName !== 'VIDEO'
@@ -110,11 +141,60 @@
     if (!visible || !target.el.isConnected) { hide(true); return; }
     button.style.display = 'block';
     const w = button.offsetWidth || 150;
-    const left = Math.min(Math.max(8, r.right - w - 8), Math.max(8, innerWidth - w - 8));
-    const top = Math.min(Math.max(8, r.top + 8), Math.max(8, innerHeight - 40));
+    const h = button.offsetHeight || 28;
+    const wantLeft = r.left + 8 + spot.x * Math.max(0, r.width - w - 16);
+    const wantTop = r.top + 8 + spot.y * Math.max(0, r.height - h - 16);
+    const left = Math.min(Math.max(8, wantLeft), Math.max(8, innerWidth - w - 8));
+    const top = Math.min(Math.max(8, wantTop), Math.max(8, innerHeight - h - 8));
     button.style.left = left + 'px';
     button.style.top = top + 'px';
   }
+
+  // ---- Dragging: press and move more than a few pixels; a plain click still downloads ----
+  const DRAG_THRESHOLD = 5;
+  let drag = null;          // { startX, startY, offsetX, offsetY, moved }
+  let suppressClick = false;
+
+  button.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || !target) return;
+    const b = button.getBoundingClientRect();
+    drag = { startX: e.clientX, startY: e.clientY, offsetX: e.clientX - b.left, offsetY: e.clientY - b.top, moved: false };
+    try { button.setPointerCapture(e.pointerId); } catch { /* not supported */ }
+  });
+
+  button.addEventListener('pointermove', (e) => {
+    if (!drag || !target) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < DRAG_THRESHOLD) return;
+    drag.moved = true;
+    button.dataset.dragging = '';
+    e.preventDefault();
+    e.stopPropagation();
+    const r = target.el.getBoundingClientRect();
+    const w = button.offsetWidth || 150;
+    const h = button.offsetHeight || 28;
+    const spanX = Math.max(1, r.width - w - 16);
+    const spanY = Math.max(1, r.height - h - 16);
+    spot = {
+      x: Math.min(1, Math.max(0, (e.clientX - drag.offsetX - r.left - 8) / spanX)),
+      y: Math.min(1, Math.max(0, (e.clientY - drag.offsetY - r.top - 8) / spanY)),
+    };
+    place();
+  });
+
+  function endDrag(e) {
+    if (!drag) return;
+    const moved = drag.moved;
+    drag = null;
+    delete button.dataset.dragging;
+    try { button.releasePointerCapture(e.pointerId); } catch { /* already released */ }
+    if (moved) {
+      suppressClick = true;   // the click that follows a drag must not download
+      setTimeout(() => { suppressClick = false; }, 0);
+      saveSpot();
+    }
+  }
+  button.addEventListener('pointerup', endDrag);
+  button.addEventListener('pointercancel', endDrag);
 
   function show(t) {
     if (!enabled) return;
@@ -140,7 +220,7 @@
 
   let lastMove = 0;
   document.addEventListener('pointermove', (e) => {
-    if (!enabled) return;
+    if (!enabled || drag) return;   // while dragging, the button stays with its video
     const now = performance.now();
     if (now - lastMove < 80) return;
     lastMove = now;
@@ -161,7 +241,7 @@
   addEventListener('resize', () => { if (target) place(); }, { passive: true });
   document.addEventListener('fullscreenchange', () => { mount(); });
   button.addEventListener('pointerenter', () => { overButton = true; clearTimeout(hideTimer); });
-  button.addEventListener('pointerleave', () => { overButton = false; hide(false); });
+  button.addEventListener('pointerleave', () => { if (drag) return; overButton = false; hide(false); });
 
   function flash(text, state) {
     button.textContent = text;
@@ -173,6 +253,7 @@
   button.addEventListener('click', async (e) => {
     e.preventDefault();
     e.stopPropagation();
+    if (suppressClick) { suppressClick = false; return; }
     if (!target) return;
     button.textContent = 'Sending...';
     try {
