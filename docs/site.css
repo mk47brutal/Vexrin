@@ -54,6 +54,9 @@ p { margin: 0 0 16px; }
 /* ---------- app illustration (app's default dark theme, Purple accent) ---------- */
 .shot { margin: 64px 0 0; }
 .shot figcaption { margin-top: 12px; font-size: 14px; color: var(--muted); }
+.screenshot { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line);
+  box-shadow: 0 1px 2px rgba(17, 16, 23, .08), 0 24px 48px -28px rgba(17, 16, 23, .35); }
+.page .screenshot { width: auto; max-width: 100%; margin: 8px 0 24px; }
 .app {
   --w: #111017; --side: #15121d; --card: #191620; --input: #14121a; --line: #2c2736;
   --t: #f0edf6; --m: #aaa3b6; --f: #7f778b; --a: #9b7bff; --ok: #6cc08f; --warn: #e0b04a; --sel: #211c2b;

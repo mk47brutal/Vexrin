@@ -160,6 +160,7 @@ public partial class MainWindow : Window
         if (state.IsTrial && state.TrialEndsAt is not null)
         {
             var days = Math.Max(0, (state.TrialEndsAt.Value - DateTimeOffset.UtcNow).Days);
+            TrialHeading.Text = "TRIAL";
             TrialDaysText.Text = $"{days} days left";
             StreakText.Text = $"🔥 {state.TrialStreak} day{(state.TrialStreak == 1 ? "" : "s")} streak";
             RewardText.Text = $"+{state.TrialBonusDays} bonus";
@@ -169,13 +170,15 @@ public partial class MainWindow : Window
         }
         else if (state.IsLicensed)
         {
-            TrialDaysText.Text = "Licensed";
+            TrialHeading.Text = "LICENSE";
+            TrialDaysText.Text = "Active";
             StreakText.Text = "✓ Full access";
             RewardText.Text = "";
             TrialHintText.Text = "Click to manage license";
         }
         else
         {
+            TrialHeading.Text = "TRIAL";
             TrialDaysText.Text = "Expired";
             StreakText.Text = "Trial ended";
             RewardText.Text = "";

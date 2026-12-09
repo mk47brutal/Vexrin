@@ -20,6 +20,8 @@ Multi-connection downloads, pause and resume, torrents and magnet links, video d
 
 > **Vexrin** was previously called **Fetchly**. Old Fetchly license keys keep working, and some internal names (the solution file, the native messaging host ID `com.fetchly.nativehost`) still use the old name.
 
+<p align="center"><img src="docs/screenshots/main.png" width="820" alt="The Vexrin window: download list with finished downloads, a seeding torrent and a video downloading (Vexrin Light theme)" /></p>
+
 Vexrin is for people who download big files and want more control than the browser's download bar: it splits files over several connections when the server allows it, continues after a dropped connection or a restart, takes over downloads from your browser, and also handles torrents and video.
 
 **Free for 40 days** with every feature, then a license key. No account, no tracking: your downloads, settings and history stay on your PC.
@@ -35,6 +37,12 @@ Vexrin is for people who download big files and want more control than the brows
 - **Expired links**: give an unfinished download a new address and keep what was already downloaded.
 - **Five themes**: Vexrin Dark, Vexrin Light, Midnight, Classic and Terminal, switched instantly in Options.
 - **Updates you approve**: checks GitHub releases, asks first, verifies the installer's size and SHA-256.
+
+<p align="center">
+<img src="docs/screenshots/torrent-settings.png" width="270" alt="Torrent settings" />
+<img src="docs/screenshots/options.png" width="270" alt="Options with the theme picker" />
+<img src="docs/screenshots/pulse.png" width="360" alt="Vexrin Pulse" />
+</p>
 
 <p align="center"><img src="docs/themes-preview.png" width="720" alt="Illustration of Vexrin's five themes: Vexrin Dark, Vexrin Light, Midnight, Classic and Terminal" /><br /><sub>The five themes (illustration made from the theme colors).</sub></p>
 
