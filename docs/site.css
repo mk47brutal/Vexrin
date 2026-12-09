@@ -156,6 +156,9 @@ footer nav { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-bottom: 10px;
 footer a { color: var(--muted); }
 footer a:hover { color: var(--ink); }
 
+.reel { display: block; width: 100%; max-width: 360px; height: auto; aspect-ratio: 9 / 16; border-radius: 14px;
+  border: 1px solid var(--line); background: #000; }
+
 @media (max-width: 900px) {
   .grid, ol.steps { grid-template-columns: 1fr 1fr; }
   .split { grid-template-columns: 1fr; gap: 32px; }
