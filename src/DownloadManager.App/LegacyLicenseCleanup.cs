@@ -1,7 +1,7 @@
 using System.IO;
 using Microsoft.Win32;
 
-namespace DownloadManager.App;
+namespace DownloadManager.UI;
 
 /// <summary>
 /// Vexrin 1.7 is free with no trial. This removes what the old trial and license system left behind
