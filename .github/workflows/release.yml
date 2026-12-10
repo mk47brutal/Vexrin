@@ -157,7 +157,7 @@ jobs:
           name: Vexrin ${{ env.RELEASE_TAG }}
           generate_release_notes: true
           body: |
-            [Code signing policy](https://mk47brutal.github.io/Vexrin/code-signing-policy.html) · [Privacy policy](https://github.com/mk47brutal/Vexrin/blob/main/docs/PRIVACY.md)
+            Windows files are code-signed through the [SignPath Foundation](https://signpath.org/) once its review is complete. [Code signing policy](https://mk47brutal.github.io/Vexrin/code-signing-policy.html) · [Privacy policy](https://github.com/mk47brutal/Vexrin/blob/main/docs/PRIVACY.md)
           fail_on_unmatched_files: true
           files: |
             artifacts/installer/Vexrin-Setup-*.exe
