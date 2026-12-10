@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code signing policy | Vexrin</title>
+<meta name="description" content="How Vexrin's Windows releases are built and signed: free code signing by SignPath.io with a certificate by SignPath Foundation, team roles, and privacy.">
+<link rel="canonical" href="https://mk47brutal.github.io/Vexrin/code-signing-policy.html">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="stylesheet" href="site.css">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Code signing policy | Vexrin">
+<meta property="og:description" content="How Vexrin's Windows releases are built and signed: free code signing by SignPath.io with a certificate by SignPath Foundation, team roles, and privacy.">
+<meta property="og:image" content="https://mk47brutal.github.io/Vexrin/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:url" content="https://mk47brutal.github.io/Vexrin/code-signing-policy.html">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="./"><img src="logo.png" width="28" height="28" alt="">Vexrin</a>
+    <nav aria-label="Main">
+      <a href="./#features">Features</a>
+      <a href="https://github.com/mk47brutal/Vexrin">GitHub</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <h1>Code signing policy</h1>
+    <p class="lead">Free code signing provided by <a href="https://about.signpath.io/">SignPath.io</a>, certificate by <a href="https://signpath.org/">SignPath Foundation</a>.</p>
+    <p><em>Status: Vexrin has applied to the SignPath Foundation open-source program. Until the application is approved, releases are not yet signed. This page describes the policy signed releases follow.</em></p>
+
+    <h2>What is signed</h2>
+    <p>The Windows files published on the <a href="https://github.com/mk47brutal/Vexrin/releases">Releases page</a>: <code>Vexrin.exe</code>, <code>Vexrin.NativeHost.exe</code>, the installer <code>Vexrin-Setup-&lt;version&gt;.exe</code> and the same programs inside the portable zip. They are built by GitHub Actions on GitHub-hosted runners, from the tagged source in the public <a href="https://github.com/mk47brutal/Vexrin">mk47brutal/Vexrin</a> repository, by <code>.github/workflows/release.yml</code>. Nothing is signed that was built anywhere else.</p>
+    <p>Third-party open-source components keep their own licenses and are not signed as Vexrin's own code. The YouTube tools (yt-dlp, FFmpeg and Deno) are not part of the release: Vexrin downloads them from their official releases only when you ask for them.</p>
+
+    <h2>Team roles</h2>
+    <ul>
+      <li><strong>Committers and reviewers:</strong> <a href="https://github.com/mk47brutal">mk47brutal</a>. Changes from anyone else arrive as pull requests and are reviewed before they are merged.</li>
+      <li><strong>Approvers:</strong> <a href="https://github.com/mk47brutal">mk47brutal</a>. Every signing request is approved by hand, one release at a time.</li>
+    </ul>
+    <p>Every team member uses multi-factor authentication for GitHub and SignPath.</p>
+
+    <h2>Privacy</h2>
+    <p>Vexrin has no accounts, analytics, advertising or telemetry. It does not transfer information to other networked systems unless you, or the installer, specifically ask for it: the downloads you add, update checks on GitHub (which you can turn off in Options), and the YouTube tools when you set them up. The installer shows this before installing. Read the full <a href="https://github.com/mk47brutal/Vexrin/blob/main/docs/PRIVACY.md">privacy policy</a>.</p>
+
+    <h2>Install and uninstall</h2>
+    <p>The installer asks before it sets up the browser extension, opens magnet links and .torrent files with Vexrin, or creates a desktop shortcut. Uninstall Vexrin from Windows Settings &gt; Apps, or with "Uninstall Vexrin" in the Start menu; it removes what the installer added.</p>
+  </main>
+
+  <footer>
+    <nav aria-label="More">
+      <a href="./">Home</a>
+      <a href="https://github.com/mk47brutal/Vexrin">Source on GitHub</a>
+      <a href="download-manager.html">What a download manager is for</a>
+      <a href="idm-alternative.html">Vexrin and IDM</a>
+      <a href="torrents.html">Torrents on Windows</a>
+      <a href="video-downloader.html">Videos on Windows</a>
+      <a href="https://github.com/mk47brutal/Vexrin/blob/main/docs/PRIVACY.md">Privacy</a>
+      <a href="code-signing-policy.html">Code signing policy</a>
+    </nav>
+    <p>Vexrin is an independent project.</p>
+  </footer>
+</div>
+<script src="release.js" defer></script>
+</body>
+</html>

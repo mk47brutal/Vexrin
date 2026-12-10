@@ -107,6 +107,10 @@ The website contains dedicated pages for the **free download manager** and **IDM
 
 See `docs/PROGRESS.md` for what is verified and `CHANGELOG.md` for release notes.
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/). Vexrin has applied to the program; until it is approved, releases are unsigned. Committer, reviewer and approver: [mk47brutal](https://github.com/mk47brutal). Vexrin does not transfer information to other networked systems unless you or the installer ask for it; see the [privacy policy](docs/PRIVACY.md). Full policy: [Code signing policy](https://mk47brutal.github.io/Vexrin/code-signing-policy.html).
+
 ## License
 
 Vexrin is open source under the [MIT License](LICENSE). Bundled third-party components keep their own licenses (for example the Inter font, under `src/DownloadManager.App/Assets/Fonts/Inter-LICENSE.txt`).

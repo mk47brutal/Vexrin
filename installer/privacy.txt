@@ -1,0 +1,12 @@
+Vexrin privacy summary
+
+Vexrin has no accounts, no analytics, no advertising and no telemetry. It only connects to other computers:
+
+- for downloads you ask for (the website of each link, or the peers and trackers of a torrent, who can see your IP address while a torrent runs);
+- to check GitHub for new Vexrin versions, when Vexrin starts and once a day while it runs. Turn this off in Options > "Check for new versions automatically";
+- to download the open-source tools yt-dlp, FFmpeg and Deno from GitHub, only when you click "Set up / update tools" or add a YouTube link.
+
+Your download history, settings and logs stay on this PC.
+
+Full privacy policy: https://github.com/mk47brutal/Vexrin/blob/main/docs/PRIVACY.md
+Code signing policy: https://mk47brutal.github.io/Vexrin/code-signing-policy.html

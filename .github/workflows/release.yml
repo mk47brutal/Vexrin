@@ -75,11 +75,63 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'Inno Setup could not be installed.' }
           }
 
+      # Signing with SignPath (https://signpath.org). Off until the repository variable SIGNPATH_ORGANIZATION_ID is set;
+      # every request also waits for a manual approval in SignPath. See docs/code-signing-policy.html.
+      - name: Build Vexrin.exe and the native host
+        shell: pwsh
+        run: .\scripts\build-exe.ps1
+
+      - name: Collect programs to sign
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        id: upload-programs
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-programs
+          path: |
+            artifacts/Vexrin.exe
+            artifacts/Vexrin.NativeHost.exe
+          if-no-files-found: error
+
+      - name: Sign programs (SignPath)
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_PROGRAMS_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ steps.upload-programs.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: artifacts
+
       - name: Build release packages
         shell: pwsh
         run: |
-          .\scripts\build-installer.ps1 -RequireInstaller
+          .\scripts\build-installer.ps1 -SkipBuild -RequireInstaller
           .\scripts\package-edge-extension.ps1
+
+      - name: Collect the installer to sign
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        id: upload-installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-installer
+          path: artifacts/installer/Vexrin-Setup-*.exe
+          if-no-files-found: error
+
+      - name: Sign the installer (SignPath)
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_INSTALLER_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ steps.upload-installer.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: artifacts/installer
 
       # latest.json lets the in-app updater find this release through an ordinary download link
       # (the GitHub API allows only 60 anonymous requests an hour per IP address).
@@ -104,6 +156,8 @@ jobs:
           tag_name: ${{ env.RELEASE_TAG }}
           name: Vexrin ${{ env.RELEASE_TAG }}
           generate_release_notes: true
+          body: |
+            [Code signing policy](https://mk47brutal.github.io/Vexrin/code-signing-policy.html) · [Privacy policy](https://github.com/mk47brutal/Vexrin/blob/main/docs/PRIVACY.md)
           fail_on_unmatched_files: true
           files: |
             artifacts/installer/Vexrin-Setup-*.exe
