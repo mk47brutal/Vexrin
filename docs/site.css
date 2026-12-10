@@ -182,3 +182,5 @@ footer a:hover { color: var(--ink); }
   .app td:first-child { overflow-wrap: anywhere; }
   .band { padding: 28px 24px; }
 }
+
+.signing-note { font-size: 0.85rem; color: var(--muted, #666); margin-top: 0.5rem; }
