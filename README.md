@@ -106,3 +106,7 @@ The website contains dedicated pages for the **free download manager** and **IDM
 - `tests`                           unit and integration tests
 
 See `docs/PROGRESS.md` for what is verified and `CHANGELOG.md` for release notes.
+
+## License
+
+Vexrin is open source under the [MIT License](LICENSE). Bundled third-party components keep their own licenses (for example the Inter font, under `src/DownloadManager.App/Assets/Fonts/Inter-LICENSE.txt`).
