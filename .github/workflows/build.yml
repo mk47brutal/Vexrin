@@ -42,7 +42,9 @@ jobs:
       - name: Build installer, portable zip and Edge package
         shell: pwsh
         run: |
-          .\scripts\build-installer.ps1 -RequireInstaller
+          # Same two stages as the release (which signs the programs between them when SignPath is set up).
+          .\scripts\build-exe.ps1
+          .\scripts\build-installer.ps1 -SkipBuild -RequireInstaller
           .\scripts\package-edge-extension.ps1
           Get-ChildItem artifacts\installer | Select-Object Name, Length
       - name: Native host smoke test (ping + registration)

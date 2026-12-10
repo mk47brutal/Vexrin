@@ -26,6 +26,8 @@ OutputBaseFilename=Vexrin-Setup-{#AppVersion}
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
+; Shown before installing: what Vexrin connects to (required by the SignPath Foundation code signing program).
+InfoBeforeFile=privacy.txt
 CloseApplications=no
 
 [Languages]
@@ -44,8 +46,8 @@ Source: "..\scripts\register-native-host.ps1"; DestDir: "{app}"; Flags: ignoreve
 Source: "..\scripts\setup-browser-extension.ps1"; DestDir: "{app}"; Flags: ignoreversion
 
 [Registry]
-; Edge external-extension registration.
-Root: HKLM; Subkey: "Software\Microsoft\Edge\Extensions\cbafdifjimnbobpngmfljjlhnaklfkpe"; ValueType: string; ValueName: "update_url"; ValueData: "https://edge.microsoft.com/extensionwebstorebase/v1/crx"; Flags: uninsdeletekey
+; Edge external-extension registration, only when the user keeps "Set up Vexrin in your default Chromium browser" ticked.
+Root: HKLM; Subkey: "Software\Microsoft\Edge\Extensions\cbafdifjimnbobpngmfljjlhnaklfkpe"; ValueType: string; ValueName: "update_url"; ValueData: "https://edge.microsoft.com/extensionwebstorebase/v1/crx"; Flags: uninsdeletekey; Tasks: browserintegration
 ; .torrent files and magnet: links (optional task). Vexrin.exe forwards them to the running app, which shows the file list.
 Root: HKA; Subkey: "Software\Classes\Vexrin.Torrent"; ValueType: string; ValueName: ""; ValueData: "BitTorrent file"; Flags: uninsdeletekey; Tasks: torrentassoc
 Root: HKA; Subkey: "Software\Classes\Vexrin.Torrent\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Vexrin.exe,0"; Tasks: torrentassoc
