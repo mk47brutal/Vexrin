@@ -753,6 +753,41 @@ public partial class MainWindow : Window
                 "SHA-256 mismatch", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
+    private async void ScanNow_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedCompletedFile() is not { } item) return;
+        if (!Manager.Scanner.IsAvailable)
+        {
+            Info("No antivirus scanner is available on this PC, so Vexrin can't scan the file here.");
+            return;
+        }
+
+        var previous = StatusText.Text;
+        StatusText.Text = $"Scanning {item.FileName}...";
+        try
+        {
+            var result = await Manager.ScanAsync(item.Id);
+            switch (result.Verdict)
+            {
+                case ScanVerdict.Clean:
+                    MessageBox.Show(this, $"No threats found.\n\n{item.FileName}\nScanned with {result.Engine}.",
+                        "Scan complete", MessageBoxButton.OK, MessageBoxImage.Information);
+                    break;
+                case ScanVerdict.Threat:
+                    MessageBox.Show(this,
+                        $"A threat was detected in this file:\n\n{item.FileName}\n{result.ThreatName ?? "Unknown malware"}\n\n" +
+                        $"Reported by {result.Engine}. Do not open it. Your antivirus may have already quarantined it.",
+                        "Threat found", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    break;
+                default:
+                    Info("The scan couldn't be completed. Try your antivirus directly, or scan the file again.");
+                    break;
+            }
+        }
+        catch (Exception ex) { Info("Could not scan the file: " + ex.Message); }
+        finally { StatusText.Text = previous; }
+    }
+
     // ---------------- search ----------------
 
     private void Search_Changed(object sender, System.Windows.Controls.TextChangedEventArgs e) => _view?.Refresh();

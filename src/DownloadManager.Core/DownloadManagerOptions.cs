@@ -14,6 +14,9 @@ public sealed class DownloadManagerOptions
     /// </summary>
     public bool PartialFilesInDestination { get; set; }
 
+    /// <summary>Scan each finished file with the machine's antivirus before handing it to the user.</summary>
+    public bool ScanDownloads { get; set; } = true;
+
     public RetryPolicy Retry { get; } = new();
 }
 

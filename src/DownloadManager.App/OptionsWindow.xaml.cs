@@ -29,6 +29,7 @@ public partial class OptionsWindow : Window
         EmbedBox.IsChecked = s.EmbedVideoExtras;
         AutoCategorizeBox.IsChecked = s.AutoCategorize;
         NotifyBox.IsChecked = s.NotifyOnComplete;
+        ScanBox.IsChecked = s.ScanDownloads;
         TrayBox.IsChecked = s.MinimizeToTray;
         StartupBox.IsChecked = s.StartWithWindows;
         UpdatesBox.IsChecked = s.CheckForUpdates;
@@ -67,6 +68,7 @@ public partial class OptionsWindow : Window
             settings.EmbedVideoExtras = EmbedBox.IsChecked == true;
             settings.AutoCategorize = AutoCategorizeBox.IsChecked == true;
             settings.NotifyOnComplete = NotifyBox.IsChecked == true;
+            settings.ScanDownloads = ScanBox.IsChecked == true;
             settings.MinimizeToTray = TrayBox.IsChecked == true;
             settings.StartWithWindows = StartupBox.IsChecked == true;
             settings.CheckForUpdates = UpdatesBox.IsChecked == true;

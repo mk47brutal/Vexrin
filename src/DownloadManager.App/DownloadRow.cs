@@ -65,7 +65,7 @@ public sealed class DownloadRow : INotifyPropertyChanged
     /// <summary>Coarse state used by the list to colour the status text.</summary>
     public string StatusKind => Item.Status switch
     {
-        DownloadStatus.Completed => "completed",
+        DownloadStatus.Completed => Item.Scan == ScanVerdict.Threat ? "failed" : "completed",
         DownloadStatus.Downloading => "downloading",
         DownloadStatus.Failed => "failed",
         DownloadStatus.Paused => "paused",
@@ -77,7 +77,13 @@ public sealed class DownloadRow : INotifyPropertyChanged
         DownloadStatus.Queued => "Queued",
         DownloadStatus.Downloading => "Downloading",
         DownloadStatus.Paused => "Paused",
-        DownloadStatus.Completed => "Completed",
+        DownloadStatus.Completed => Item.Scan switch
+        {
+            ScanVerdict.Scanning => "Completed · Scanning…",
+            ScanVerdict.Threat => Item.ThreatName is { Length: > 0 } threat ? $"⚠ Threat: {threat}" : "⚠ Threat found",
+            ScanVerdict.Clean => "Completed · Clean",
+            _ => "Completed",
+        },
         DownloadStatus.Cancelled => "Cancelled",
         DownloadStatus.Failed => string.IsNullOrEmpty(Item.ErrorMessage) ? "Failed" : "Failed: " + Item.ErrorMessage,
         _ => Item.Status.ToString(),
