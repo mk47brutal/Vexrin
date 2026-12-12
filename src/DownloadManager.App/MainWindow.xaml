@@ -321,6 +321,7 @@
                                 <MenuItem Header="Copy URL" Click="CopyUrl_Click" />
                                 <MenuItem Header="Calculate SHA-256 (copy)" Click="Sha256Copy_Click" />
                                 <MenuItem Header="Verify against SHA-256 on clipboard" Click="Sha256Verify_Click" />
+                                <MenuItem Header="Scan for viruses now" Click="ScanNow_Click" />
                                 <Separator />
                                 <MenuItem Header="Resume / Retry" Click="Resume_Click" />
                                 <MenuItem Header="Pause" Click="Pause_Click" />

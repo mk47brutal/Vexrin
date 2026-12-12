@@ -34,6 +34,8 @@ public sealed class AppSettings
     public bool AutoCategorize { get; set; } = true;
     /// <summary>YouTube downloads carry their title, chapters and cover art inside the file.</summary>
     public bool EmbedVideoExtras { get; set; } = true;
+    /// <summary>Scan each finished download with the machine's own antivirus (AMSI / Microsoft Defender). Nothing is uploaded.</summary>
+    public bool ScanDownloads { get; set; } = true;
     /// <summary>Look for a newer Vexrin on GitHub Releases (at start-up and once a day).</summary>
     public bool CheckForUpdates { get; set; } = true;
     /// <summary>A version the user chose to skip; it is not offered again automatically.</summary>
@@ -78,6 +80,7 @@ public sealed class AppSettings
         StartWithWindows = StartWithWindows,
         AutoCategorize = AutoCategorize,
         EmbedVideoExtras = EmbedVideoExtras,
+        ScanDownloads = ScanDownloads,
         CheckForUpdates = CheckForUpdates,
         SkippedUpdateVersion = Version.TryParse(SkippedUpdateVersion, out var skipped) ? skipped.ToString() : null,
         TorrentPort = TorrentPort is >= 1024 and <= 65535 ? TorrentPort : 0,
@@ -163,6 +166,7 @@ public sealed class AppSettingsStore
         _managerOptions.DefaultDirectory = Current.DownloadFolder ?? _builtInDownloadDirectory;
         _engine.EmbedMediaExtras = Current.EmbedVideoExtras;
         _engine.CategoryRoot = Current.AutoCategorize ? _managerOptions.DefaultDirectory : null;
+        _managerOptions.ScanDownloads = Current.ScanDownloads;
         if (_torrent is { } t)
         {
             t.ListenPort = Current.TorrentPort;

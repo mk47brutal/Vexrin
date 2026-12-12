@@ -84,7 +84,7 @@ public partial class App : Application
             var torrentOptions = new TorrentOptions();
             Torrents = new TorrentEngine(DataDir, torrentOptions);
             var engine = new RoutingDownloadEngine(new HttpDownloadEngine(http, engineOptions, limiter), mediaEngine, Torrents);
-            Manager = new DownloadManagerService(repo, engine, managerOptions) { Torrents = Torrents };
+            Manager = new DownloadManagerService(repo, engine, managerOptions, scanner: new WindowsAntivirusScanner()) { Torrents = Torrents };
 
             // Settings must be applied before downloads resume, so the first transfers already use them.
             await repo.InitializeAsync();

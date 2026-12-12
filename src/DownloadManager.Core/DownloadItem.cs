@@ -47,6 +47,11 @@ public sealed class DownloadItem
     /// <summary>Peers, upload, files and trackers of a running torrent.</summary>
     public TorrentLive? TorrentLive { get; set; }
 
+    /// <summary>Antivirus verdict for the finished file. Runtime-only: set after the download completes in this session.</summary>
+    public ScanVerdict Scan { get; set; } = ScanVerdict.NotScanned;
+    /// <summary>Malware name when <see cref="Scan"/> is <see cref="ScanVerdict.Threat"/>.</summary>
+    public string? ThreatName { get; set; }
+
     public string FinalPath => Path.Combine(DestinationDirectory, FileName);
 
     public double? Percent =>

@@ -26,6 +26,7 @@ public sealed class DownloadManagerService : IAsyncDisposable
     private readonly IDownloadRepository _repo;
     private readonly IDownloadEngine _engine;
     private readonly DownloadManagerOptions _options;
+    private readonly IFileScanner _scanner;
     private readonly ILogger _log;
     private readonly ConcurrentDictionary<Guid, DownloadItem> _items = new();
     private readonly ConcurrentDictionary<Guid, RunningDownload> _running = new();
@@ -61,13 +62,18 @@ public sealed class DownloadManagerService : IAsyncDisposable
         IDownloadRepository repo,
         IDownloadEngine engine,
         DownloadManagerOptions options,
-        ILogger<DownloadManagerService>? logger = null)
+        ILogger<DownloadManagerService>? logger = null,
+        IFileScanner? scanner = null)
     {
         _repo = repo;
         _engine = engine;
         _options = options;
+        _scanner = scanner ?? new NullFileScanner();
         _log = (ILogger?)logger ?? NullLogger.Instance;
     }
+
+    /// <summary>The antivirus backend used to scan finished files (so the UI can show or hide the feature).</summary>
+    public IFileScanner Scanner => _scanner;
 
     public IReadOnlyList<DownloadItem> Items => _items.Values.OrderBy(i => i.CreatedAt).ToList();
 
@@ -824,6 +830,8 @@ public sealed class DownloadManagerService : IAsyncDisposable
             item.ErrorMessage = null;
             _log.LogInformation("Download {Id} completed ({Bytes} bytes) from {Url}",
                 item.Id, item.DownloadedBytes, UrlValidator.Redact(item.Url));
+
+            await ScanCompletedFileAsync(item).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (run.Cts.IsCancellationRequested)
         {
@@ -889,6 +897,59 @@ public sealed class DownloadManagerService : IAsyncDisposable
     {
         try { Changed?.Invoke(this, new DownloadChangedEventArgs(item)); }
         catch (Exception ex) { _log.LogError(ex, "Changed handler threw"); }
+    }
+
+    /// <summary>Scans a finished plain file with the machine's antivirus, if scanning is on and an engine is present.</summary>
+    private async Task ScanCompletedFileAsync(DownloadItem item)
+    {
+        if (!_options.ScanDownloads || !_scanner.IsAvailable || item.IsTorrent) return;
+        var path = item.FinalPath;
+        if (!File.Exists(path)) return;
+
+        item.Scan = ScanVerdict.Scanning;
+        item.ThreatName = null;
+        Raise(item);
+        try
+        {
+            var result = await _scanner.ScanAsync(path, CancellationToken.None).ConfigureAwait(false);
+            item.Scan = result.Verdict;
+            item.ThreatName = result.ThreatName;
+            if (result.Verdict == ScanVerdict.Threat)
+                _log.LogWarning("Download {Id} flagged by {Engine} as {Threat}: {File}",
+                    item.Id, result.Engine, result.ThreatName ?? "malware", item.FileName);
+        }
+        catch (Exception ex)
+        {
+            item.Scan = ScanVerdict.Error;
+            _log.LogWarning(ex, "Scanning {File} failed", item.FileName);
+        }
+    }
+
+    /// <summary>Re-runs the antivirus scan on a finished download on demand (the "Scan now" action).</summary>
+    public async Task<ScanResult> ScanAsync(Guid id)
+    {
+        if (!_items.TryGetValue(id, out var item)) throw new KeyNotFoundException($"Download {id} not found.");
+        if (item.IsTorrent || item.Status != DownloadStatus.Completed || !File.Exists(item.FinalPath))
+            return ScanResult.Unsupported;
+
+        item.Scan = ScanVerdict.Scanning;
+        item.ThreatName = null;
+        Raise(item);
+        try
+        {
+            var result = await _scanner.ScanAsync(item.FinalPath, CancellationToken.None).ConfigureAwait(false);
+            item.Scan = result.Verdict;
+            item.ThreatName = result.ThreatName;
+            Raise(item);
+            return result;
+        }
+        catch (Exception ex)
+        {
+            item.Scan = ScanVerdict.Error;
+            Raise(item);
+            _log.LogWarning(ex, "Manual scan of {File} failed", item.FileName);
+            return ScanResult.Error("");
+        }
     }
 
     private static void SafeCancel(RunningDownload run)
