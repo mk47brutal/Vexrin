@@ -1,8 +1,5 @@
 # Changelog
 
-## Unreleased
-- **Virus scanning.** Finished downloads are checked with the antivirus already on your PC — AMSI (so Microsoft Defender or your installed suite answers), with Defender's file scan for large files. The file never leaves your computer. A flagged file is shown in red as a threat with the detection name; a clean file reads "Completed · Clean". Right-click a finished download for **Scan for viruses now**, and turn auto-scanning off under **Options > Behaviour** if you prefer.
-
 ## 1.7.0 — Free, no trial
 - Vexrin is now free for everyone. The trial, the license keys and the check-in streak are gone: every feature works with no time limit and nothing to activate.
 - The sidebar trial card and the License window are removed.
