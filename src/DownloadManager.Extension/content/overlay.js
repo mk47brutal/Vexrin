@@ -225,15 +225,22 @@
     if (now - lastMove < 80) return;
     lastMove = now;
 
+    // Resolve what's under the pointer, preferring a video over an image. Sites like Instagram lay a poster
+    // <img> (or a transparent tap layer) over the <video>, so the top hit is often not the video itself;
+    // returning on the first hit would show an "image" button and never find the video underneath.
+    let vid = null, img = null;
     for (const el of elementsAt(e.clientX, e.clientY)) {
       if (el === host) return; // pointer is on our button
       const t = describe(el);
-      if (t) { show(t); return; }
+      if (!t) continue;
+      if (t.kind === 'video') { vid = t; break; }
+      if (!img) img = t; // keep the image, but keep looking for a video stacked under it
     }
     // Players such as YouTube's cover the <video> with control layers, and a video (or a parent) with
     // pointer-events:none never shows up in elementsFromPoint. Fall back to where videos are on screen.
-    const video = videoAt(e.clientX, e.clientY);
-    if (video) { show(video); return; }
+    if (!vid) { const v = videoAt(e.clientX, e.clientY); if (v) vid = v; }
+    const t = vid || img;
+    if (t) { show(t); return; }
     if (target) hide(false);
   }, { passive: true, capture: true });
 
