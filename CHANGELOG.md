@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.3 — Stream Clipper
+- Added local media inspection and time-range clipping with progress and cancellation.
+- Added live recording for directly accessible HTTP(S) HLS/DASH streams, timestamp markers, graceful finalization and marker-based clip export.
+- Added the Stream Clipper window and sidebar entry, reusing Vexrin's existing managed FFmpeg/FFprobe tools.
+- Platform watch-page extraction and DRM/access-control bypass are not supported.
+
 ## 1.7.2 — Torrent performance modes
 - Added **Smart Adaptive** and **Turbo** performance modes for torrent downloads. Smart Adaptive applies a CPU-aware connection ceiling within the configured limit; Turbo uses the configured connection limit.
 - Added a performance-mode selector to Torrent Settings.
