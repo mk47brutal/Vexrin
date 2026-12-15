@@ -12,7 +12,6 @@ public partial class StreamClipperWindow : Window
     private MediaClipSource? _localSource;
     private ILiveStreamRecordingSession? _liveSession;
     private string? _completedRecordingPath;
-    private IReadOnlyList<LiveClipMarker> _recordedMarkers = [];
 
     public StreamClipperWindow(IMediaClipService clips, ILiveStreamRecorder recorder)
     {
@@ -61,10 +60,9 @@ public partial class StreamClipperWindow : Window
     {
         try
         {
+            await EnsureMediaToolsAsync(LocalStatusText);
             if (_localSource is null || !string.Equals(_localSource.Path, Path.GetFullPath(LocalInputBox.Text), StringComparison.OrdinalIgnoreCase))
                 _localSource = await _clips.ProbeAsync(LocalInputBox.Text);
-
-            await EnsureMediaToolsAsync(LocalStatusText);
             var start = ParseTime(LocalStartBox.Text);
             var end = ParseTime(LocalEndBox.Text);
             LocalProgress.Value = 0;
@@ -124,10 +122,9 @@ public partial class StreamClipperWindow : Window
         try
         {
             await _liveSession.StopAsync();
-            _recordedMarkers = _liveSession.Markers;
             _completedRecordingPath = LiveOutputBox.Text;
             LiveClipOutputBox.Text = Path.Combine(Path.GetDirectoryName(_completedRecordingPath)!, Path.GetFileNameWithoutExtension(_completedRecordingPath) + "-clip.mp4");
-            LiveStatusText.Text = $"Recording saved: {_completedRecordingPath}. Use the Local Video tab to trim it.";
+            LiveStatusText.Text = $"Recording saved: {_completedRecordingPath}. Select markers to set a clip range, or enter times manually.";
         }
         catch (Exception ex) { LiveStatusText.Text = ex.Message + " A partial recording may be recoverable beside the destination file."; }
         finally
