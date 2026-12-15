@@ -101,7 +101,7 @@ public sealed class TorrentEngine : IDownloadEngine, ITorrentBackend, IAsyncDisp
             // Unfinished files carry a ".!mt" suffix, so a half-done file is never mistaken for the real one.
             UsePartialFiles = true,
             FastResumeMode = FastResumeMode.BestEffort,
-            MaximumConnections = Math.Clamp(_options.MaxConnections, 10, 2000),
+            MaximumConnections = EffectiveMaximumConnections(),
             MaximumDownloadRate = ClampRate(_options.MaxDownloadBytesPerSecond),
             MaximumUploadRate = ClampRate(_options.MaxUploadBytesPerSecond),
             AllowedEncryption = _options.Encryption switch
@@ -118,6 +118,20 @@ public sealed class TorrentEngine : IDownloadEngine, ITorrentBackend, IAsyncDisp
             DhtEndPoint = _options.EnableDht ? new IPEndPoint(IPAddress.Any, port) : null,
         };
         return builder.ToSettings();
+    }
+
+    private int EffectiveMaximumConnections()
+    {
+        var configured = Math.Clamp(_options.MaxConnections, 10, 2000);
+        if (_options.PerformanceMode == "Turbo") return configured;
+
+        // Adaptive mode only reduces the user's ceiling on lower-core machines.
+        // It never raises the configured limit or removes an explicit bandwidth cap.
+        var processorCeiling = Math.Clamp(Environment.ProcessorCount * 64, 128, 512);
+        var effective = Math.Min(configured, processorCeiling);
+        _log.LogDebug("Torrent Smart Adaptive mode: {Configured} configured connections, {Effective} effective (CPU ceiling {CpuCeiling})",
+            configured, effective, processorCeiling);
+        return effective;
     }
 
     private static int ClampRate(long bytesPerSecond) => (int)Math.Clamp(bytesPerSecond, 0, int.MaxValue);
