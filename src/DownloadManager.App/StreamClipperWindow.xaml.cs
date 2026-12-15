@@ -12,6 +12,7 @@ public partial class StreamClipperWindow : Window
     private MediaClipSource? _localSource;
     private ILiveStreamRecordingSession? _liveSession;
     private string? _completedRecordingPath;
+    private IReadOnlyList<LiveClipMarker> _recordedMarkers = [];
 
     public StreamClipperWindow(IMediaClipService clips, ILiveStreamRecorder recorder)
     {
@@ -46,6 +47,8 @@ public partial class StreamClipperWindow : Window
     {
         try
         {
+            LocalStatusText.Text = "Preparing media tools…";
+            await EnsureMediaToolsAsync(LocalStatusText);
             LocalStatusText.Text = "Inspecting media…";
             _localSource = await _clips.ProbeAsync(LocalInputBox.Text);
             LocalEndBox.Text = Format(_localSource.Duration);
@@ -61,6 +64,7 @@ public partial class StreamClipperWindow : Window
             if (_localSource is null || !string.Equals(_localSource.Path, Path.GetFullPath(LocalInputBox.Text), StringComparison.OrdinalIgnoreCase))
                 _localSource = await _clips.ProbeAsync(LocalInputBox.Text);
 
+            await EnsureMediaToolsAsync(LocalStatusText);
             var start = ParseTime(LocalStartBox.Text);
             var end = ParseTime(LocalEndBox.Text);
             LocalProgress.Value = 0;
@@ -92,6 +96,7 @@ public partial class StreamClipperWindow : Window
         {
             if (!Uri.TryCreate(LiveUrlBox.Text.Trim(), UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
                 throw new ArgumentException("Enter a valid direct HTTP(S) stream URL.");
+            await EnsureMediaToolsAsync(LiveStatusText);
             var progress = new InlineProgress<LiveRecordingProgress>(p => Dispatcher.Invoke(() =>
                 LiveStatusText.Text = $"Recording · {p.Elapsed:hh\\:mm\\:ss} · {p.BytesWritten.GetValueOrDefault() / 1048576.0:0.0} MB"));
             _liveSession = await _recorder.StartAsync(uri, LiveOutputBox.Text, progress);
@@ -109,7 +114,7 @@ public partial class StreamClipperWindow : Window
     {
         if (_liveSession is null) return;
         var marker = _liveSession.AddMarker();
-        MarkersList.Items.Add($"{marker.Position:hh\\:mm\\:ss} — {marker.Label}");
+        MarkersList.Items.Add(new System.Windows.Controls.ListBoxItem { Content = $"{Format(marker.Position)} — {marker.Label}", Tag = marker });
     }
 
     private async void StopLive_Click(object sender, RoutedEventArgs e)
@@ -119,7 +124,9 @@ public partial class StreamClipperWindow : Window
         try
         {
             await _liveSession.StopAsync();
+            _recordedMarkers = _liveSession.Markers;
             _completedRecordingPath = LiveOutputBox.Text;
+            LiveClipOutputBox.Text = Path.Combine(Path.GetDirectoryName(_completedRecordingPath)!, Path.GetFileNameWithoutExtension(_completedRecordingPath) + "-clip.mp4");
             LiveStatusText.Text = $"Recording saved: {_completedRecordingPath}. Use the Local Video tab to trim it.";
         }
         catch (Exception ex) { LiveStatusText.Text = ex.Message + " A partial recording may be recoverable beside the destination file."; }
@@ -131,6 +138,45 @@ public partial class StreamClipperWindow : Window
             MarkLiveButton.IsEnabled = false;
             LiveProgress.Visibility = Visibility.Collapsed;
         }
+    }
+
+
+    private void SetLiveStart_Click(object sender, RoutedEventArgs e)
+    {
+        if (MarkersList.SelectedItem is System.Windows.Controls.ListBoxItem { Tag: LiveClipMarker marker })
+            LiveClipStartBox.Text = Format(marker.Position);
+    }
+
+    private void SetLiveEnd_Click(object sender, RoutedEventArgs e)
+    {
+        if (MarkersList.SelectedItem is System.Windows.Controls.ListBoxItem { Tag: LiveClipMarker marker })
+            LiveClipEndBox.Text = Format(marker.Position);
+    }
+
+    private async void ExportLiveClip_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(_completedRecordingPath) || !File.Exists(_completedRecordingPath))
+                throw new InvalidOperationException("Stop and finalize a live recording before exporting a clip.");
+            await EnsureMediaToolsAsync(LiveStatusText);
+            var progress = new InlineProgress<MediaClipProgress>(p => Dispatcher.Invoke(() =>
+                LiveStatusText.Text = p.Percent is double value ? $"Exporting live clip… {value:0}%" : "Exporting live clip…"));
+            await _clips.ClipAsync(new MediaClipRequest(
+                _completedRecordingPath, LiveClipOutputBox.Text,
+                ParseTime(LiveClipStartBox.Text), ParseTime(LiveClipEndBox.Text)), progress);
+            LiveStatusText.Text = $"Clip saved: {LiveClipOutputBox.Text}";
+        }
+        catch (Exception ex) { LiveStatusText.Text = ex.Message; }
+    }
+
+    private async Task EnsureMediaToolsAsync(System.Windows.Controls.TextBlock status)
+    {
+        if (App.Tools.AreInstalled && File.Exists(App.Tools.FfprobePath)) return;
+        await App.Tools.EnsureInstalledAsync(new InlineProgress<string>(message =>
+            Dispatcher.Invoke(() => status.Text = message)), CancellationToken.None);
+        if (!File.Exists(App.Tools.FfprobePath))
+            throw new MediaToolsNotReadyException("FFprobe is missing. Repair VEXRIN's media tools and try again.");
     }
 
     protected override async void OnClosed(EventArgs e)
