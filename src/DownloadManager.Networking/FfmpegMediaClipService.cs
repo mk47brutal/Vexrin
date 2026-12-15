@@ -71,9 +71,9 @@ public sealed class FfmpegMediaClipService : IMediaClipService
     {
         ArgumentNullException.ThrowIfNull(request);
         var input = ValidateInput(request.InputPath);
-        var output = Path.GetFullPath(request.OutputPath ?? "");
         if (string.IsNullOrWhiteSpace(request.OutputPath))
             throw new ArgumentException("Choose an output file.", nameof(request));
+        var output = Path.GetFullPath(request.OutputPath);
         if (string.Equals(input, output, StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("The output file cannot overwrite the source file.", nameof(request));
         if (request.Start < TimeSpan.Zero || request.End <= request.Start)
@@ -111,7 +111,11 @@ public sealed class FfmpegMediaClipService : IMediaClipService
             else
                 args.AddRange(["-c", "copy"]);
 
-            args.AddRange(["-progress", "pipe:1", "-nostats", "-movflags", "+faststart", staging]);
+            if (Path.GetExtension(output).Equals(".mp4", StringComparison.OrdinalIgnoreCase) ||
+                Path.GetExtension(output).Equals(".m4v", StringComparison.OrdinalIgnoreCase) ||
+                Path.GetExtension(output).Equals(".mov", StringComparison.OrdinalIgnoreCase))
+                args.AddRange(["-movflags", "+faststart"]);
+            args.AddRange(["-progress", "pipe:1", "-nostats", staging]);
 
             var psi = _tools.CreateStartInfo(_tools.FfmpegPath, args, Path.GetDirectoryName(input)!);
             await RunWithProgressAsync(psi, selectedDuration, progress, ct).ConfigureAwait(false);
