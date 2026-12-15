@@ -39,7 +39,7 @@ public sealed class FfmpegLiveStreamRecorder : ILiveStreamRecorder
         var staging = Path.Combine(directory, $".{Path.GetFileNameWithoutExtension(output)}.{Guid.NewGuid():N}.recording{Path.GetExtension(output)}");
         var args = new[]
         {
-            "-hide_banner", "-nostdin", "-y", "-i", streamUri.AbsoluteUri,
+            "-hide_banner", "-y", "-i", streamUri.AbsoluteUri,
             "-map", "0", "-c", "copy", "-movflags", "+faststart",
             "-progress", "pipe:1", "-nostats", staging
         };
