@@ -278,6 +278,8 @@ public partial class MainWindow : Window
 
     private void TorrentSettings_Click(object sender, RoutedEventArgs e) => new TorrentSettingsWindow { Owner = this }.ShowDialog();
 
+    private void StreamClipper_Click(object sender, RoutedEventArgs e) => new StreamClipperWindow(App.ClipService, new FfmpegLiveStreamRecorder(App.Tools)) { Owner = this }.ShowDialog();
+
     private void RowMenu_Opened(object sender, RoutedEventArgs e)
     {
         var torrent = Selected().FirstOrDefault(i => i.IsTorrent);

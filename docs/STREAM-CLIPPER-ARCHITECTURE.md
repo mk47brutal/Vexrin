@@ -37,3 +37,19 @@ Implement both local-file clipping and live-stream recording/clipping. Keep the 
 3. WPF local-file clip flow.
 4. Live recording session, markers, stop/recovery, and export flow.
 5. CI/build verification and regression checks for existing download, torrent, and extension tests.
+
+
+## Implemented on `feature/stream-clipper`
+
+- Added Core contracts for media probing/clipping and live recording sessions.
+- Added `FfmpegMediaClipService` for local media inspection, clip-range validation, FFmpeg export, progress reporting, cancellation, and staged output finalization.
+- Added `FfmpegLiveStreamRecorder` for direct HTTP(S) live stream recording, marker timestamps, graceful stop/finalization, and recoverable partial recording files.
+- Added a themed WPF Stream Clipper window with local-file inspect/export and live-record/start/marker/stop/clip-export workflows.
+- Registered the local clip service in the app composition root and added a sidebar entry.
+- Added unit tests for source overwrite protection, invalid ranges, missing media tools, and rejected non-HTTP live URLs.
+
+## Current compatibility boundary
+
+Live recording currently accepts direct HTTP(S) stream URLs (such as accessible HLS/DASH manifests) supported by the installed FFmpeg build. It does not yet extract platform watch-page URLs; that requires a separate authorized extractor integration and platform-specific testing. DRM and access-control bypass are explicitly not supported.
+
+The application still provisions media tools through the existing first-use `ToolManager` path. Installer-time tool provisioning is a separate installer change and is not part of this Stream Clipper implementation yet.

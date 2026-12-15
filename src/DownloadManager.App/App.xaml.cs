@@ -19,6 +19,7 @@ public partial class App : Application
     public static DownloadManagerService Manager { get; private set; } = null!;
     public static AppSettingsStore Settings { get; private set; } = null!;
     public static ToolManager Tools { get; private set; } = null!;
+    public static IMediaClipService ClipService { get; private set; } = null!;
     internal static UpdateService Updates { get; private set; } = null!;
     public static TorrentEngine Torrents { get; private set; } = null!;
     private static HttpClient _http = null!;
@@ -79,6 +80,7 @@ public partial class App : Application
             var http = DownloadHttpClientFactory.Create();
             _http = http;
             Tools = new ToolManager(http, Path.Combine(DataDir, "tools"));
+            ClipService = new FfmpegMediaClipService(Tools);
             // Plain files use the HTTP engine; YouTube links go to yt-dlp; magnet links and .torrent files to BitTorrent.
             var mediaEngine = new YtDlpEngine(Tools, engineOptions, limiter);
             var torrentOptions = new TorrentOptions();
