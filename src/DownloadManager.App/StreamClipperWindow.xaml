@@ -80,8 +80,21 @@
                             <Button x:Name="StopLiveButton" Content="Stop &amp; finalize" Click="StopLive_Click" Padding="16,0" Margin="8,0,0,0" IsEnabled="False"/>
                         </StackPanel>
                     </StackPanel>
-                    <GroupBox Grid.Row="5" Header="Recording markers" Margin="0,18,0,0">
-                        <ListBox x:Name="MarkersList" BorderThickness="0"/>
+                    <GroupBox Grid.Row="5" Header="Recording markers and clip export" Margin="0,18,0,0">
+                        <Grid Margin="8">
+                            <Grid.RowDefinitions><RowDefinition Height="110"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <ListBox x:Name="MarkersList" BorderThickness="0"/>
+                            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
+                                <TextBox x:Name="LiveClipStartBox" Width="100" Text="00:00:00" VerticalContentAlignment="Center"/>
+                                <Button Content="Set start from marker" Click="SetLiveStart_Click" Margin="6,0,0,0" Padding="10,0"/>
+                                <TextBox x:Name="LiveClipEndBox" Width="100" Text="00:00:10" Margin="10,0,0,0" VerticalContentAlignment="Center"/>
+                                <Button Content="Set end from marker" Click="SetLiveEnd_Click" Margin="6,0,0,0" Padding="10,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,0">
+                                <TextBox x:Name="LiveClipOutputBox" MinHeight="34" Width="390" VerticalContentAlignment="Center"/>
+                                <Button Content="Export clip" Click="ExportLiveClip_Click" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" Padding="16,0"/>
+                            </StackPanel>
+                        </Grid>
                     </GroupBox>
                 </Grid>
             </TabItem>
