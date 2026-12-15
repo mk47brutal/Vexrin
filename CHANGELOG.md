@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.2 — Torrent performance modes
+- Added **Smart Adaptive** and **Turbo** performance modes for torrent downloads. Smart Adaptive applies a CPU-aware connection ceiling within the configured limit; Turbo uses the configured connection limit.
+- Added a performance-mode selector to Torrent Settings.
+
 ## 1.7.0 — Free, no trial
 - Vexrin is now free for everyone. The trial, the license keys and the check-in streak are gone: every feature works with no time limit and nothing to activate.
 - The sidebar trial card and the License window are removed.
