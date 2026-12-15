@@ -122,15 +122,11 @@ public sealed class TorrentEngine : IDownloadEngine, ITorrentBackend, IAsyncDisp
 
     private int EffectiveMaximumConnections()
     {
-        var configured = Math.Clamp(_options.MaxConnections, 10, 2000);
-        if (_options.PerformanceMode == "Turbo") return configured;
-
-        // Adaptive mode only reduces the user's ceiling on lower-core machines.
-        // It never raises the configured limit or removes an explicit bandwidth cap.
-        var processorCeiling = Math.Clamp(Environment.ProcessorCount * 64, 128, 512);
-        var effective = Math.Min(configured, processorCeiling);
-        _log.LogDebug("Torrent Smart Adaptive mode: {Configured} configured connections, {Effective} effective (CPU ceiling {CpuCeiling})",
-            configured, effective, processorCeiling);
+        // Adaptive mode never raises the user's ceiling or removes an explicit bandwidth cap.
+        var effective = TorrentConnectionPolicy.GetMaximumConnections(
+            _options.PerformanceMode, _options.MaxConnections, Environment.ProcessorCount);
+        _log.LogDebug("Torrent {Mode} mode: {Configured} configured connections, {Effective} effective",
+            _options.PerformanceMode, _options.MaxConnections, effective);
         return effective;
     }
 
