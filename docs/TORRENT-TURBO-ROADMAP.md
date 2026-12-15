@@ -19,10 +19,10 @@ Keep MonoTorrent as the production default until an alternative passes the same 
 
 ### Smart Adaptive (default)
 - Preserve the configured connection ceiling as a hard upper bound.
-- Derive a conservative effective ceiling from processor capacity and active torrent count.
+- Phase 1 (implemented): apply a conservative processor-count ceiling (128–512) and never raise the configured maximum.
+- Phase 2 (not yet implemented): add sampled CPU, memory, disk-latency and active-torrent feedback before changing limits dynamically.
 - Do not raise connection counts merely because a torrent is slow; a weak swarm is not a local tuning problem.
 - Keep user bandwidth limits authoritative.
-- Back off when CPU, memory, disk latency or connection churn indicate local saturation.
 - Record the reason for every profile adjustment.
 
 ### Turbo (advanced)
@@ -31,9 +31,9 @@ Keep MonoTorrent as the production default until an alternative passes the same 
 - Keep conservative defaults and warn that more connections can increase CPU, memory, disk and router load without increasing throughput.
 - Respect private-torrent protocol restrictions and existing resume/file-selection behavior.
 
-## Required telemetry
+## Required telemetry (next phase)
 
-Collect sampled metrics: aggregate and per-torrent rates, connected peers/seeds, active torrents, connection attempts/failures, CPU, process working set, disk write latency/queue pressure where available, and piece/hash-check activity. Do not upload telemetry.
+The current profile is a static CPU-aware safety ceiling, not yet a closed-loop controller. Before calling it fully adaptive, collect sampled metrics: aggregate and per-torrent rates, connected peers/seeds, active torrents, connection attempts/failures, CPU, process working set, disk write latency/queue pressure where available, and piece/hash-check activity. Do not upload telemetry.
 
 ## Benchmark protocol
 1. Use the same authorized test payload and controlled swarm on each engine.
