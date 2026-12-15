@@ -17,3 +17,14 @@ public interface IMediaClipService
     Task<MediaClipSource> ProbeAsync(string inputPath, CancellationToken ct = default);
     Task ClipAsync(MediaClipRequest request, IProgress<MediaClipProgress>? progress = null, CancellationToken ct = default);
 }
+
+public sealed record LiveRecordingProgress(TimeSpan Elapsed, long? BytesWritten);
+public sealed record LiveClipMarker(TimeSpan Position, string Label);
+
+public interface ILiveStreamRecorder
+{
+    Task<LiveStreamRecordingSession> StartAsync(
+        Uri streamUri, string outputPath,
+        IProgress<LiveRecordingProgress>? progress = null,
+        CancellationToken ct = default);
+}
