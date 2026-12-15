@@ -23,8 +23,15 @@ public sealed record LiveClipMarker(TimeSpan Position, string Label);
 
 public interface ILiveStreamRecorder
 {
-    Task<LiveStreamRecordingSession> StartAsync(
+    Task<ILiveStreamRecordingSession> StartAsync(
         Uri streamUri, string outputPath,
         IProgress<LiveRecordingProgress>? progress = null,
         CancellationToken ct = default);
+}
+
+public interface ILiveStreamRecordingSession : IAsyncDisposable
+{
+    IReadOnlyList<LiveClipMarker> Markers { get; }
+    LiveClipMarker AddMarker(string? label = null);
+    Task StopAsync(CancellationToken ct = default);
 }
