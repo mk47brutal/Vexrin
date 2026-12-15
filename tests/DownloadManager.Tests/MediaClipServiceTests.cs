@@ -49,9 +49,9 @@ public sealed class MediaClipServiceTests : IDisposable
     }
 
     [Fact]
-    public void LiveRecorder_RejectsNonHttpSchemes()
+    public async Task LiveRecorder_RejectsNonHttpSchemes()
     {
-        Assert.Throws<ArgumentException>(() => _recorder.StartAsync(
+        await Assert.ThrowsAsync<ArgumentException>(() => _recorder.StartAsync(
             new Uri("ftp://example.invalid/live.m3u8"),
             Path.Combine(_directory, "recording.mp4")));
     }
