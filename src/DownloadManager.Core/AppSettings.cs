@@ -55,6 +55,8 @@ public sealed class AppSettings
     /// <summary>0 = unlimited.</summary>
     public long TorrentUploadLimitKBps { get; set; }
     public int TorrentMaxConnections { get; set; } = 200;
+    /// <summary>"SmartAdaptive" (default) or "Turbo".</summary>
+    public string TorrentPerformanceMode { get; set; } = "SmartAdaptive";
     public bool TorrentSeed { get; set; } = true;
     /// <summary>Stop seeding at this share ratio; 0 = no limit.</summary>
     public double TorrentSeedRatio { get; set; } = 1.0;
@@ -92,6 +94,7 @@ public sealed class AppSettings
         TorrentDownloadLimitKBps = Math.Clamp(TorrentDownloadLimitKBps, 0, 10_000_000),
         TorrentUploadLimitKBps = Math.Clamp(TorrentUploadLimitKBps, 0, 10_000_000),
         TorrentMaxConnections = Math.Clamp(TorrentMaxConnections, 10, 2000),
+        TorrentPerformanceMode = TorrentPerformanceMode is "Turbo" ? "Turbo" : "SmartAdaptive",
         TorrentSeed = TorrentSeed,
         TorrentSeedRatio = double.IsFinite(TorrentSeedRatio) ? Math.Round(Math.Clamp(TorrentSeedRatio, 0, 100), 2) : 1.0,
         TorrentSeedMinutes = Math.Clamp(TorrentSeedMinutes, 0, 60 * 24 * 365),
@@ -178,6 +181,7 @@ public sealed class AppSettingsStore
             t.MaxDownloadBytesPerSecond = Current.TorrentDownloadLimitKBps * 1024;
             t.MaxUploadBytesPerSecond = Current.TorrentUploadLimitKBps * 1024;
             t.MaxConnections = Current.TorrentMaxConnections;
+            t.PerformanceMode = Current.TorrentPerformanceMode;
             t.SeedAfterDownload = Current.TorrentSeed;
             t.SeedRatioLimit = Current.TorrentSeedRatio;
             t.SeedTimeLimitMinutes = Current.TorrentSeedMinutes;
