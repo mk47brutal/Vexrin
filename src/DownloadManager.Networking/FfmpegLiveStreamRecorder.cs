@@ -40,7 +40,7 @@ public sealed class FfmpegLiveStreamRecorder : ILiveStreamRecorder
         var args = new[]
         {
             "-hide_banner", "-y", "-i", streamUri.AbsoluteUri,
-            "-map", "0", "-c", "copy", "-movflags", "+faststart",
+            "-map", "0:v?", "-map", "0:a?", "-sn", "-dn", "-c", "copy",
             "-progress", "pipe:1", "-nostats", staging
         };
         var psi = _tools.CreateStartInfo(_tools.FfmpegPath, args, directory);
