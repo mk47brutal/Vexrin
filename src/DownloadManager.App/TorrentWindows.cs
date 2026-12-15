@@ -590,6 +590,7 @@ internal sealed class TorrentSettingsWindow : Window
     private readonly TextBox _down = Box();
     private readonly TextBox _up = Box();
     private readonly TextBox _connections = Box();
+    private readonly ComboBox _performanceMode = new() { MinWidth = 260, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly CheckBox _seed = Check("Keep sharing (seeding) after a download finishes");
     private readonly TextBox _ratio = Box();
     private readonly TextBox _minutes = Box();
@@ -620,6 +621,9 @@ internal sealed class TorrentSettingsWindow : Window
         _down.Text = s.TorrentDownloadLimitKBps.ToString(CultureInfo.InvariantCulture);
         _up.Text = s.TorrentUploadLimitKBps.ToString(CultureInfo.InvariantCulture);
         _connections.Text = s.TorrentMaxConnections.ToString(CultureInfo.InvariantCulture);
+        _performanceMode.Items.Add("Smart Adaptive (recommended)");
+        _performanceMode.Items.Add("Turbo (use configured connection ceiling)");
+        _performanceMode.SelectedIndex = s.TorrentPerformanceMode == "Turbo" ? 1 : 0;
         _seed.IsChecked = s.TorrentSeed;
         _ratio.Text = s.TorrentSeedRatio.ToString("0.##", CultureInfo.CurrentCulture);
         _minutes.Text = s.TorrentSeedMinutes.ToString(CultureInfo.InvariantCulture);
@@ -638,7 +642,8 @@ internal sealed class TorrentSettingsWindow : Window
         panel.Children.Add(Section("Speed"));
         panel.Children.Add(Field("Download limit (KB/s)", _down, "0 means no limit. Applies to all torrents together."));
         panel.Children.Add(Field("Upload limit (KB/s)", _up, "0 means no limit."));
-        panel.Children.Add(Field("Maximum connections", _connections, null));
+        panel.Children.Add(Field("Maximum connections", _connections, "Upper ceiling; Smart Adaptive may apply a lower CPU-aware ceiling."));
+        panel.Children.Add(Field("Performance mode", _performanceMode, "Turbo uses the configured ceiling directly. More connections do not guarantee faster transfers."));
 
         panel.Children.Add(Section("Seeding"));
         panel.Children.Add(_seed);
@@ -699,6 +704,7 @@ internal sealed class TorrentSettingsWindow : Window
         s.TorrentDownloadLimitKBps = down;
         s.TorrentUploadLimitKBps = up;
         s.TorrentMaxConnections = connections;
+        s.TorrentPerformanceMode = _performanceMode.SelectedIndex == 1 ? "Turbo" : "SmartAdaptive";
         s.TorrentSeed = _seed.IsChecked == true;
         s.TorrentSeedRatio = ratio;
         s.TorrentSeedMinutes = minutes;

@@ -106,6 +106,8 @@ public sealed class TorrentOptions
     /// <summary>All torrents together. 0 = unlimited.</summary>
     public long MaxUploadBytesPerSecond { get; set; }
     public int MaxConnections { get; set; } = 200;
+    /// <summary>"SmartAdaptive" applies a processor-aware safety ceiling; "Turbo" uses the configured ceiling directly.</summary>
+    public string PerformanceMode { get; set; } = "SmartAdaptive";
     /// <summary>Keep uploading to other peers after the download finishes.</summary>
     public bool SeedAfterDownload { get; set; } = true;
     /// <summary>Stop seeding at this share ratio. 0 = no limit.</summary>
