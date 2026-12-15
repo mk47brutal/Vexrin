@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO;
 using System.Windows;
 using Microsoft.Win32;
 using DownloadManager.Core;
@@ -154,13 +155,14 @@ public partial class StreamClipperWindow : Window
     {
         try
         {
-            if (string.IsNullOrWhiteSpace(_completedRecordingPath) || !File.Exists(_completedRecordingPath))
+            var recordingPath = _completedRecordingPath;
+            if (string.IsNullOrWhiteSpace(recordingPath) || !File.Exists(recordingPath))
                 throw new InvalidOperationException("Stop and finalize a live recording before exporting a clip.");
             await EnsureMediaToolsAsync(LiveStatusText);
             var progress = new InlineProgress<MediaClipProgress>(p => Dispatcher.Invoke(() =>
                 LiveStatusText.Text = p.Percent is double value ? $"Exporting live clip… {value:0}%" : "Exporting live clip…"));
             await _clips.ClipAsync(new MediaClipRequest(
-                _completedRecordingPath, LiveClipOutputBox.Text,
+                recordingPath, LiveClipOutputBox.Text,
                 ParseTime(LiveClipStartBox.Text), ParseTime(LiveClipEndBox.Text)), progress);
             LiveStatusText.Text = $"Clip saved: {LiveClipOutputBox.Text}";
         }
