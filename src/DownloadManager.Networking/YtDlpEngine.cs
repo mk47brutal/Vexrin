@@ -259,7 +259,10 @@ public sealed class YtDlpEngine : IDownloadEngine
     private IEnumerable<string> CommonArguments() =>
     [
         "--ignore-config", "--no-playlist", "--no-warnings", "--encoding", "UTF-8",
-        "--socket-timeout", "30", "--retries", "10", "--fragment-retries", "10",
+        "--socket-timeout", "20", "--retries", "3", "--fragment-retries", "3",
+        // YouTube throttles the default web client (slow downloads, nsig/403). Requesting the tv and web_safari
+        // clients avoids most of it. Revisit this set if YouTube extraction changes again.
+        "--extractor-args", "youtube:player_client=default,tv,web_safari",
         "--cache-dir", _tools.CacheDirectory,
     ];
 
