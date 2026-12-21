@@ -196,7 +196,7 @@ public partial class StreamClipperWindow : Window
     }
 
     private static string Format(TimeSpan value) =>
-        value.TotalHours.ToString("00", CultureInfo.InvariantCulture) + ":" +
+        ((int)value.TotalHours).ToString("00", CultureInfo.InvariantCulture) + ":" +
         value.Minutes.ToString("00", CultureInfo.InvariantCulture) + ":" +
         value.Seconds.ToString("00", CultureInfo.InvariantCulture);
 }
