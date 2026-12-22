@@ -24,6 +24,9 @@ internal sealed class UpdateService
     private readonly DispatcherTimer _timer = new() { Interval = CheckInterval };
     private bool _busy;
 
+    /// <summary>Raised on the UI thread when a check finds a newer version, so the main window can show its notice.</summary>
+    public event Action<UpdateInfo>? UpdateAvailable;
+
     public UpdateService(HttpClient http, string dataDirectory)
     {
         var current = typeof(UpdateService).Assembly.GetName().Version ?? new Version(0, 0);
@@ -66,24 +69,22 @@ internal sealed class UpdateService
             }
             if (!userInitiated && App.Settings.Current.SkippedUpdateVersion == update.Version.ToString()) return;
 
-            owner ??= Application.Current.MainWindow is { IsVisible: true } main ? main : null;
-            var notes = string.IsNullOrWhiteSpace(update.Notes) ? "" : "\n\n" + update.Notes;
-            var question = $"Vexrin {Display(update.Version)} is available (you have {Display(Current)}).{notes}\n\n" +
-                "Yes: download and install now (Vexrin restarts; running downloads continue afterwards)\n" +
-                "No: remind me later\nCancel: skip this version";
-            var answer = owner is not null
-                ? MessageBox.Show(owner, question, "Update available", MessageBoxButton.YesNoCancel, MessageBoxImage.Information, MessageBoxResult.Yes)
-                : MessageBox.Show(question, "Update available", MessageBoxButton.YesNoCancel, MessageBoxImage.Information, MessageBoxResult.Yes);
+            // Show a notice on the main window instead of a surprise modal; the user installs it when ready.
+            Application.Current.Dispatcher.Invoke(() => UpdateAvailable?.Invoke(update));
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
 
-            if (answer == MessageBoxResult.Cancel)
-            {
-                var skip = App.Settings.Current.Normalized();
-                skip.SkippedUpdateVersion = update.Version.ToString();
-                await App.Settings.SaveAsync(skip);
-                return;
-            }
-            if (answer != MessageBoxResult.Yes) return;
-
+    /// <summary>Downloads the verified installer and runs it, then closes Vexrin so the installer can replace it.</summary>
+    public async Task InstallAsync(UpdateInfo update, Window? owner = null)
+    {
+        if (_busy) return;
+        _busy = true;
+        try
+        {
             string installer;
             Mouse.OverrideCursor = Cursors.Wait;
             try { installer = await _checker.DownloadAsync(update, _downloadDirectory); }
@@ -114,6 +115,9 @@ internal sealed class UpdateService
             _busy = false;
         }
     }
+
+    /// <summary>The version shown in the main-window notice, e.g. "1.7.8".</summary>
+    public static string DisplayVersion(Version v) => Display(v);
 
     private static Version Current => typeof(UpdateService).Assembly.GetName().Version ?? new Version(0, 0);
 

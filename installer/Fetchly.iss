@@ -1,6 +1,6 @@
 ; Inno Setup script for Vexrin. Build with scripts\build-installer.ps1.
 #ifndef AppVersion
-  #define AppVersion "1.7.7"
+  #define AppVersion "1.7.8"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\artifacts"

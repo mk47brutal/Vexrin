@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.7.8 — 2026-12-22
+- The main window now shows an in-app notice when a new version is available, with an "Update now" button, instead of a pop-up dialog interrupting you.
+
 ## 1.7.7 — 2026-12-22
 - Experimental "Dynamic segmentation" option (Options > Behaviour): splits large files into many small chunks pulled by the connection pool, so fast connections do not idle waiting on the slowest piece. Off by default.
 

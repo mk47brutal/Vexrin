@@ -27,6 +27,7 @@ public partial class MainWindow : Window
     private readonly Dictionary<Guid, DownloadRow> _byId = new();
     private readonly ICollectionView? _view;
     private readonly DispatcherTimer _statusTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private UpdateInfo? _pendingUpdate;
     private string _statusFilter = "All";
     private string? _busyText;
     private bool _finishArmed;
@@ -51,6 +52,7 @@ public partial class MainWindow : Window
         RefreshSaveTo();
         UpdateStatus();
         PlayFirstLaunchExtensionCue();
+        App.Updates.UpdateAvailable += OnUpdateAvailable;
 
         StateChanged += (_, _) =>
         {
@@ -789,6 +791,23 @@ public partial class MainWindow : Window
         catch (Exception ex) { Info("Could not scan the file: " + ex.Message); }
         finally { StatusText.Text = previous; }
     }
+
+    // ---------------- update notice ----------------
+
+    private void OnUpdateAvailable(UpdateInfo update)
+    {
+        _pendingUpdate = update;
+        var current = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "";
+        UpdateBannerText.Text = $"Vexrin {UpdateService.DisplayVersion(update.Version)} is available \u2014 you have {current}.";
+        UpdateBanner.Visibility = Visibility.Visible;
+    }
+
+    private async void UpdateNow_Click(object sender, RoutedEventArgs e)
+    {
+        if (_pendingUpdate is { } update) await App.Updates.InstallAsync(update, this);
+    }
+
+    private void UpdateDismiss_Click(object sender, RoutedEventArgs e) => UpdateBanner.Visibility = Visibility.Collapsed;
 
     // ---------------- search ----------------
 
