@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.7.7 — 2026-12-22
+- Experimental "Dynamic segmentation" option (Options > Behaviour): splits large files into many small chunks pulled by the connection pool, so fast connections do not idle waiting on the slowest piece. Off by default.
+
 ## 1.7.6 — Faster downloads by default
 - Default connections per download raised from 4 to 8, so out-of-the-box downloads are faster on servers that allow it (still adjustable 1-16 in Options).
 

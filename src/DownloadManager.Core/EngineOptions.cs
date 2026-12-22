@@ -25,6 +25,12 @@ public sealed class EngineOptions
     public TimeSpan HeaderTimeout { get; set; } = TimeSpan.FromSeconds(60);
     /// <summary>YouTube downloads: embed the title/description, chapters and cover art in the finished file.</summary>
     public bool EmbedMediaExtras { get; set; } = true;
+    /// <summary>
+    /// Experimental. Split large files into many small chunks pulled by a pool of MaxConnections workers, so a
+    /// connection that finishes early grabs the next chunk instead of idling while the slowest piece finishes.
+    /// Off keeps the classic one-segment-per-connection behaviour.
+    /// </summary>
+    public bool DynamicSegmentation { get; set; }
 }
 
 /// <summary>

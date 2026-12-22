@@ -36,6 +36,8 @@ public sealed class AppSettings
     public bool EmbedVideoExtras { get; set; } = true;
     /// <summary>Scan each finished download with the machine's own antivirus (AMSI / Microsoft Defender). Nothing is uploaded.</summary>
     public bool ScanDownloads { get; set; } = true;
+    /// <summary>Experimental: split large files into many small chunks pulled by the connection pool, so fast connections don't idle waiting on the slowest piece.</summary>
+    public bool DynamicSegmentation { get; set; }
     /// <summary>Look for a newer Vexrin on GitHub Releases (at start-up and once a day).</summary>
     public bool CheckForUpdates { get; set; } = true;
     /// <summary>A version the user chose to skip; it is not offered again automatically.</summary>
@@ -83,6 +85,7 @@ public sealed class AppSettings
         AutoCategorize = AutoCategorize,
         EmbedVideoExtras = EmbedVideoExtras,
         ScanDownloads = ScanDownloads,
+        DynamicSegmentation = DynamicSegmentation,
         CheckForUpdates = CheckForUpdates,
         SkippedUpdateVersion = Version.TryParse(SkippedUpdateVersion, out var skipped) ? skipped.ToString() : null,
         TorrentPort = TorrentPort is >= 1024 and <= 65535 ? TorrentPort : 0,
@@ -168,6 +171,7 @@ public sealed class AppSettingsStore
         _managerOptions.Retry.BaseDelaySeconds = Current.RetryBaseDelaySeconds;
         _managerOptions.DefaultDirectory = Current.DownloadFolder ?? _builtInDownloadDirectory;
         _engine.EmbedMediaExtras = Current.EmbedVideoExtras;
+        _engine.DynamicSegmentation = Current.DynamicSegmentation;
         _engine.CategoryRoot = Current.AutoCategorize ? _managerOptions.DefaultDirectory : null;
         _managerOptions.ScanDownloads = Current.ScanDownloads;
         if (_torrent is { } t)
