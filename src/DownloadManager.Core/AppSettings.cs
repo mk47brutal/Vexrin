@@ -5,7 +5,7 @@ namespace DownloadManager.Core;
 
 public sealed class AppSettings
 {
-    public int MaxConnections { get; set; } = 4;
+    public int MaxConnections { get; set; } = 8;
     /// <summary>0 = unlimited.</summary>
     public long SpeedLimitKBps { get; set; }
     public int MaxRetries { get; set; } = 5;
