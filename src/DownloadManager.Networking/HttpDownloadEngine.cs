@@ -243,6 +243,18 @@ public sealed class HttpDownloadEngine : IDownloadEngine, IAddressProbe
         var connections = (int)Math.Min(Math.Clamp(_options.MaxConnections, 1, 16), total / minSegment);
         if (connections < 2) return false;
 
+        // How many pieces to cut the file into. Normally one per connection. With dynamic segmentation on, cut it
+        // into many small chunks (capped), so a connection that finishes early picks up the next piece instead of
+        // idling while the slowest piece drags the whole download out. Parallelism stays at `connections`.
+        var segments = connections;
+        if (_options.DynamicSegmentation)
+        {
+            const long targetChunkBytes = 8L * 1024 * 1024;
+            const int maxChunks = 256;
+            var byTarget = (int)Math.Min(maxChunks, (total + targetChunkBytes - 1) / targetChunkBytes);
+            segments = (int)Math.Min(Math.Max(connections, byTarget), total / minSegment);
+        }
+
         TempFiles.DeleteAll(item.TempPath);
         item.TotalBytes = total;
         item.AcceptsRanges = true;
@@ -250,7 +262,7 @@ public sealed class HttpDownloadEngine : IDownloadEngine, IAddressProbe
         item.LastModified = response.Content.Headers.LastModified?.ToString("R", CultureInfo.InvariantCulture);
         if (!item.FileNameLocked) item.FileName = FileNameResolver.Resolve(response, uri);
         item.DownloadedBytes = 0;
-        item.SegmentCount = connections;
+        item.SegmentCount = segments;
         return true;
     }
 
@@ -277,7 +289,21 @@ public sealed class HttpDownloadEngine : IDownloadEngine, IAddressProbe
         using var reportCts = new CancellationTokenSource();
         var reporter = ReportLoopAsync(item, counter, progress, reportCts.Token);
 
-        var tasks = plan.Select(seg => DownloadSegmentAsync(item, uri, seg, counter, linked.Token)).ToList();
+        // A pool of `parallelism` workers pulls segments from a shared cursor. When there is one segment per
+        // connection this starts them all at once (the classic behaviour); with many small chunks, a worker that
+        // finishes early immediately claims the next chunk instead of idling.
+        var parallelism = Math.Min(Math.Clamp(_options.MaxConnections, 1, 16), plan.Count);
+        var cursor = 0;
+        async Task WorkerAsync()
+        {
+            while (true)
+            {
+                var index = Interlocked.Increment(ref cursor) - 1;
+                if (index >= plan.Count) return;
+                await DownloadSegmentAsync(item, uri, plan[index], counter, linked.Token).ConfigureAwait(false);
+            }
+        }
+        var tasks = Enumerable.Range(0, parallelism).Select(_ => WorkerAsync()).ToList();
         try
         {
             var pending = new HashSet<Task>(tasks);

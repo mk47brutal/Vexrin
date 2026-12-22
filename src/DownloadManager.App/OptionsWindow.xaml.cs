@@ -30,6 +30,7 @@ public partial class OptionsWindow : Window
         AutoCategorizeBox.IsChecked = s.AutoCategorize;
         NotifyBox.IsChecked = s.NotifyOnComplete;
         ScanBox.IsChecked = s.ScanDownloads;
+        DynamicSegmentationBox.IsChecked = s.DynamicSegmentation;
         TrayBox.IsChecked = s.MinimizeToTray;
         StartupBox.IsChecked = s.StartWithWindows;
         UpdatesBox.IsChecked = s.CheckForUpdates;
@@ -69,6 +70,7 @@ public partial class OptionsWindow : Window
             settings.AutoCategorize = AutoCategorizeBox.IsChecked == true;
             settings.NotifyOnComplete = NotifyBox.IsChecked == true;
             settings.ScanDownloads = ScanBox.IsChecked == true;
+            settings.DynamicSegmentation = DynamicSegmentationBox.IsChecked == true;
             settings.MinimizeToTray = TrayBox.IsChecked == true;
             settings.StartWithWindows = StartupBox.IsChecked == true;
             settings.CheckForUpdates = UpdatesBox.IsChecked == true;
