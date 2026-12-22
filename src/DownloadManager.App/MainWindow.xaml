@@ -182,12 +182,27 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="44" />
             </Grid.RowDefinitions>
 
+            <!-- Update notice: shown when a newer version is available. -->
+            <Border x:Name="UpdateBanner" Grid.Row="0" Visibility="Collapsed" Margin="0,0,0,16" Padding="16,11"
+                    Background="{DynamicResource AccentBrush}" CornerRadius="8">
+                <DockPanel LastChildFill="False">
+                    <TextBlock x:Name="UpdateBannerText" DockPanel.Dock="Left" VerticalAlignment="Center"
+                               Foreground="White" FontWeight="Medium" TextTrimming="CharacterEllipsis"
+                               Text="A new version of Vexrin is available." />
+                    <Button DockPanel.Dock="Right" Content="Later" Click="UpdateDismiss_Click"
+                            Style="{StaticResource GhostButton}" MinHeight="32" Padding="12,0" Margin="8,0,0,0" />
+                    <Button DockPanel.Dock="Right" Content="Update now" Click="UpdateNow_Click"
+                            MinHeight="32" Padding="16,0" />
+                </DockPanel>
+            </Border>
+
             <!-- Header: view title, search, type filter -->
-            <Grid Grid.Row="0" Margin="0,0,0,16">
+            <Grid Grid.Row="1" Margin="0,0,0,16">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -230,7 +245,7 @@
             </Grid>
 
             <!-- Add a link -->
-            <Grid Grid.Row="1" Margin="0,0,0,12">
+            <Grid Grid.Row="2" Margin="0,0,0,12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -267,7 +282,7 @@
             </Grid>
 
             <!-- Actions and save folder -->
-            <Grid Grid.Row="2" Margin="0,0,0,10">
+            <Grid Grid.Row="3" Margin="0,0,0,10">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -315,7 +330,7 @@
             </Grid>
 
             <!-- Table -->
-            <Border Grid.Row="3" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardBorderBrush}"
+            <Border Grid.Row="4" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource CardBorderBrush}"
                     BorderThickness="1" CornerRadius="{DynamicResource CardRadius}" Padding="0,0,0,4">
                 <Grid>
                     <DataGrid x:Name="DownloadsGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
@@ -397,7 +412,7 @@
             </Border>
 
             <!-- Status line -->
-            <DockPanel Grid.Row="4">
+            <DockPanel Grid.Row="5">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="When all downloads finish" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,10,0" />
                     <ComboBox x:Name="FinishBox" Width="150" MinHeight="28" Padding="10,0,28,0" SelectedIndex="0"
