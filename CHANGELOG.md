@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.7.6 — Faster downloads by default
+- Default connections per download raised from 4 to 8, so out-of-the-box downloads are faster on servers that allow it (still adjustable 1-16 in Options).
+
 ## 1.7.5 — Fixes
 - YouTube: downloads no longer grind for minutes before failing. yt-dlp now requests the tv and web_safari player clients to get past YouTube's throttling and 403s, and failing downloads give up in about a minute instead of retrying ten times per fragment. The quality picker is faster for the same reason.
 - Stream Clipper: fixed clip start/end times past 30 minutes being an hour off (the hour was rounded instead of truncated), so clips are now cut from the correct position and length.
