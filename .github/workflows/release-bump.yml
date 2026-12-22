@@ -1,0 +1,58 @@
+name: Cut a release
+
+# One click: pick a version, and this bumps every version string, commits to main, tags, and kicks off the
+# release build. Removes the "tag points at a commit whose metadata is the old version" trap.
+# Actions tab -> "Cut a release" -> Run workflow -> type the new version (e.g. 1.7.7).
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "New version, e.g. 1.7.7"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  cut:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Bump every version string
+        run: node scripts/bump-version.mjs "${{ inputs.version }}"
+
+      - name: Validate the repo agrees on the version
+        run: node scripts/validate-release.mjs "${{ inputs.version }}"
+
+      - name: Commit, tag and push
+        run: |
+          set -e
+          V="${{ inputs.version }}"
+          if git ls-remote --exit-code --tags origin "refs/tags/$V" >/dev/null 2>&1; then
+            echo "::error::Tag $V already exists on the remote. Delete it first, or pick a new version."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore(release): $V"
+          git push origin HEAD:main
+          git tag "$V"
+          git push origin "$V"
+
+      - name: Build and publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release.yml -f tag="${{ inputs.version }}" -R "${{ github.repository }}"
+
+      - name: Summary
+        run: |
+          echo "### Cut ${{ inputs.version }} :rocket:" >> "$GITHUB_STEP_SUMMARY"
+          echo "Bumped, tagged, and dispatched the release build. Watch it under **Release Vexrin** in the Actions tab." >> "$GITHUB_STEP_SUMMARY"
